@@ -54,7 +54,6 @@ const cents=v=>Math.round(v*100),eur=c=>(c/100).toFixed(2).replace('.',',')+' �
 const emblem='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#f2b134" stroke-width="5"/><path d="M22 70 L72 28 M72 28 L58 30 M72 28 L70 42" stroke="#f2b134" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="30" cy="62" r="6" fill="#e4572e"/></svg>';
 const head=sub=>`<div class="top">${emblem}<h1>29th Juegos del Ariel</h1><p class="sub">${sub}</p></div>`;
 const room=new URLSearchParams(location.search).get('sala');
-room?player():host();
 
 /* ============ PRESENTADOR ============ */
 const H={id:'',ready:false,phase:'lobby',obj:'Figura Kirby Smash Bros. Ultimate (en caja)',real:'',pl:[],res:[],win:[],realC:0,err:''};
@@ -118,6 +117,10 @@ $('#s').onclick=()=>{const v=$('#v').value;if(num(v)!=null)conn.send({t:'bet',v}
 else if(S.phase==='closed')view(`<h2>Apuestas cerradas</h2><p>Tu apuesta: <b>${bs}</b></p><p>Silencio en la arena…</p>`);
 else{const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.win?'<div class="decree"><b>¡Eres el vencedor!</b><br>Prepárate para escoger tu regalo.</div>':'<p>Esta vez la suerte no estuvo de tu lado.</p>'}`)}}
 name?connect():joinForm()}
+
+/* ============ ARRANQUE ============ */
+if(typeof Peer==='undefined')app.innerHTML=head('Error')+'<p class="err">No se pudo cargar la librería de conexión (PeerJS). Revisa internet o desactiva bloqueadores de anuncios para esta página.</p>';
+else room?player():host();
 </script>
 </body>
 </html>
