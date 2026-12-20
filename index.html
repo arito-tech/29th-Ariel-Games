@@ -31,10 +31,10 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-o
 .price.open{background:#000;text-shadow:0 0 28px var(--ember)}
 table{width:100%;border-collapse:collapse}td,th{padding:.35em .5em;border-bottom:1px solid var(--line);text-align:left}
 tr.win td{background:rgba(242,177,52,.18);color:var(--gold);font-weight:700}
-.podwrap{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:20px auto;max-width:900px}
+.podwrap{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:20px auto;max-width:1100px}
 .pod{flex:1;text-align:center}.pod .who{font-family:Cinzel,serif;font-size:1.3em;overflow-wrap:anywhere}
 .step{display:flex;align-items:center;justify-content:center;color:#000;font-family:Cinzel,serif;font-size:2.3em;font-weight:800}
-.p1 .step{height:9em;background:var(--gold);box-shadow:0 0 40px rgba(242,177,52,.6)}.p2 .step{height:6em;background:#aaa}.p3 .step{height:4.4em;background:#b8733a}
+.p1 .step{height:9em;background:var(--gold);box-shadow:0 0 40px rgba(242,177,52,.6)}.p2 .step{height:6em;background:#aaa}.p3 .step{height:4.4em;background:#b8733a}.p4 .step{background:#5a4a3a;color:#ece6da}.proof{display:block;max-width:100%;margin:14px auto;border:3px solid var(--gold);box-shadow:0 0 30px rgba(242,177,52,.35)}.rule{border-left:4px solid var(--ember);padding-left:.8em;text-align:left;font-style:italic;margin:0 0 1em}
 .decree{text-align:center;border:3px double var(--gold);padding:1.2em;font-size:1.25em;line-height:1.4;animation:rise 1.4s ease-out both}
 .decree b{color:var(--gold);font-family:Cinzel,serif;font-size:1.3em}.prize{color:var(--ember);font-size:1.3em;font-weight:700;letter-spacing:.06em}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
@@ -56,7 +56,12 @@ const head=sub=>`<div class="top">${emblem}<h1>29th Juegos del Ariel</h1><p clas
 const room=new URLSearchParams(location.search).get('sala');
 
 /* ============ PRESENTADOR ============ */
-const H={id:'',ready:false,phase:'lobby',obj:'Figura Kirby Smash Bros. Ultimate (en caja)',real:'',pl:[],res:[],win:[],realC:0,err:''};
+const CFG=[
+{o:'Figura Amiibo Kirby (Super Smash Bros. Ultimate, en caja)',r:'16,95'},
+{o:'Álbum Dreamcatcher – Dystopia: Road to Utopia (6th Mini Album, Limited Edition)',r:'55,95'},
+{o:'Tomo del manga Fairy Tail (Norma Editorial, en español)',r:'7,12'},
+{o:'iPhone 12 Blanco 128 GB (Reacondicionado en estado bueno)',r:'283,00'}];
+const H={id:'',ready:false,phase:'lobby',obj:CFG[0].o,real:CFG[0].r,pl:[],res:[],win:[],realC:0,err:'',round:1,pts:{}};
 function host(){H.id='ariel29-'+Math.random().toString(36).slice(2,6);
 const p=new Peer(H.id);p.on('open',()=>{H.ready=true;rh()});
 p.on('error',e=>{if(e.type==='unavailable-id')host();else{H.err=e.type;rh()}});
@@ -66,27 +71,33 @@ if(x){x.conn=c;x.on=true}else{if(H.pl.length>=9){c.send({t:'full'});return}x={n,
 c.send({t:'ok',n:x.n});snd(x);ul()}
 else if(m.t==='bet'){const x=H.pl.find(q=>q.conn===c);if(x&&H.phase==='bet'){x.bet=String(m.v).slice(0,12);snd(x);ul()}}}
 function snd(x){if(!x.conn||!x.conn.open)return;const rev=H.phase==='reveal'||H.phase==='podium',r=rev?H.res.find(q=>q.n===x.n):null;
-x.conn.send({t:'st',phase:H.phase,obj:H.obj,bet:x.bet,real:rev?H.realC:null,me:r?{c:r.c,d:r.d,win:H.win.includes(x.n)}:null})}
+x.conn.send({t:'st',phase:H.phase,obj:H.obj,bet:x.bet,real:rev?H.realC:null,me:r?{c:r.c,d:r.d,win:H.win.includes(x.n),over:r.c!=null&&r.c>H.realC}:null,rd:H.round,pts:H.pts[x.n]||0})}
 const all=()=>H.pl.forEach(snd);
-function calc(){const rc=H.realC;H.res=H.pl.map(x=>{const v=num(x.bet);return{n:x.n,bet:x.bet,c:v==null?null:cents(v),d:v==null?null:Math.abs(cents(v)-rc)}});
-const ok=H.res.filter(r=>r.d!=null),m=ok.length?Math.min(...ok.map(r=>r.d)):null;H.win=ok.filter(r=>r.d===m).map(r=>r.n);
-H.res.sort((a,b)=>(a.d==null)-(b.d==null)||a.d-b.d)}
+function calc(){const rc=H.realC,g=r=>r.d==null?2:r.c>rc?1:0;
+H.res=H.pl.map(x=>{const v=num(x.bet);return{n:x.n,bet:x.bet,c:v==null?null:cents(v),d:v==null?null:Math.abs(cents(v)-rc)}});
+const ok=H.res.filter(r=>g(r)===0),m=ok.length?Math.min(...ok.map(r=>r.d)):null;
+H.win=ok.filter(r=>r.d===m).map(r=>r.n);H.win.forEach(n=>H.pts[n]=(H.pts[n]||0)+1);
+H.res.sort((a,b)=>g(a)-g(b)||a.d-b.d)}
 function ul(){const l=$('#plist');if(!l)return;const ph=H.phase;
 l.innerHTML=H.pl.map(x=>{const b=num(x.bet);return `<span class="chip ${ph==='bet'?(b!=null?'ok':''):(x.on?'':'off')} ${x.on?'':'off'}">${esc(x.n)}${ph==='bet'?(b!=null?' ✓':' …'):ph==='closed'?' · '+(b!=null?eur(cents(b)):'sin apuesta'):''}</span>`}).join('')||'<span class="hint">Nadie ha entrado todavía.</span>';
 const c=$('#cnt');if(c)c.textContent=H.pl.length+'/9';const g=$('#go');if(g)g.disabled=!(H.pl.length&&num(H.real)!=null)}
 function rh(){const ph=H.phase;if(!H.ready){app.innerHTML=head('Preparando la arena…')+(H.err?`<p class="err">Error de conexión (${esc(H.err)}). Recarga la página.</p>`:'');return}
-const url=location.origin+location.pathname+'?sala='+H.id;let h=head('Ronda I · El Precio Justo');
+const url=location.origin+location.pathname+'?sala='+H.id;let h=head('Ronda '+H.round+' de 4 · El Precio Justo');
 if(location.protocol==='file:')h+='<p class="err">Estás abriendo el archivo en local: los móviles no podrán entrar. Abre la URL pública de GitHub Pages.</p>';
 if(ph==='lobby')h+=`<div class="grid"><section class="panel c"><h2>Entrad, tributos</h2><div id="qr"></div><p class="url">${esc(url)}</p></section>
 <section class="panel"><h2>Preparar ronda</h2><label>Objeto<input id="obj" value="${esc(H.obj)}"></label>
 <label>Precio real (€), coma o punto — oculto<input id="real" type="password" autocomplete="off" inputmode="decimal" value="${esc(H.real)}"></label>
 <h2>Tributos <span id="cnt"></span></h2><div id="plist"></div><button class="btn" id="go" data-a="start">Empezar ronda</button></section></div>`;
-else if(ph==='bet')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><p class="c">Los tributos están apostando desde sus móviles…</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
+else if(ph==='bet')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Regla:</b> gana quien más se acerque por debajo del precio. Quien se pase queda fuera.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
 else if(ph==='closed')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
-else if(ph==='reveal')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><div class="price open">${eur(H.realC)}</div><table>${H.res.map((r,i)=>{const w=H.win.includes(r.n);return `<tr class="${w?'win':''}"><td>${r.d==null?'—':i+1+'º'}</td><td>${w?'▶ ':''}${esc(r.n)}</td><td>${r.c==null?'sin apuesta':eur(r.c)}</td><td>${r.d==null?'':eur(r.d)+(r.c>H.realC?' ▲ se pasó':r.c<H.realC?' ▼ corto':' ✓ exacto')}</td></tr>`}).join('')}</table><div class="c"><button class="btn" data-a="podium">Coronar al vencedor</button></div></section>`;
-else{const top=H.res.filter(r=>r.d!=null).slice(0,3),pl=H.win.length>1,nm=H.win.map(esc).join(' y ');
-h+=`<section class="podwrap">${[1,0,2].filter(p=>top[p]).map(p=>`<div class="pod p${p+1}"><div class="who">${esc(top[p].n)}</div><div>${eur(top[p].d)} de diferencia</div><div class="step">${p+1}º</div></div>`).join('')}</section>
-<section class="decree">${H.win.length?`<p>Ciudadanos de Panem, hijos del Distrito 29:<br>que se alce la voz y se encienda la llama.</p><p><b>${nm}</b>,<br>${pl?'vencedores':'vencedor'} de la primera ronda de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl?'podéis':'puedes'} escoger un regalo.</p><p>Que la fortuna os acompañe, ahora y siempre.</p>`:'<p>Esta ronda se queda sin vencedor: nadie apostó.</p>'}</section><div class="c"><button class="btn" data-a="again">Nueva ronda</button></div>`}
+else if(ph==='reveal')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><div class="price open">${eur(H.realC)}</div><img class="proof" src="ronda${H.round}.jpg" alt="Precio real en la tienda" onerror="this.remove()"><table>${H.res.map((r,i)=>{const w=H.win.includes(r.n);return `<tr class="${w?'win':''}"><td>${r.d==null?'—':r.c>H.realC?'✗':i+1+'º'}</td><td>${w?'▶ ':''}${esc(r.n)}</td><td>${r.c==null?'sin apuesta':eur(r.c)}</td><td>${r.d==null?'':r.c>H.realC?'✗ se pasó (queda fuera)':eur(r.d)+(r.c<H.realC?' ▼ por debajo':' ✓ exacto')}</td></tr>`}).join('')}</table><div class="c"><button class="btn" data-a="podium">Coronar al vencedor</button></div></section>`;
+else{const P=n=>H.pts[n]||0,sorted=[...H.pl].sort((a,b)=>P(b.n)-P(a.n)).slice(0,5),rk=sorted.map(x=>sorted.findIndex(y=>P(y.n)===P(x.n))+1),pl=H.win.length>1,nm=H.win.map(esc).join(' y '),ord=['primera','segunda','tercera','cuarta'][H.round-1],hts=[9,7.4,6,4.8,3.8];
+const champ=H.round===4&&sorted.length&&P(sorted[0].n)>0?sorted.filter(x=>P(x.n)===P(sorted[0].n)).map(x=>esc(x.n)).join(' y '):'';
+h+=`<section class="decree">${H.win.length?`<p>Ciudadanos de Panem, hijos del Distrito 29:<br>que se alce la voz y se encienda la llama.</p><p><b>${nm}</b>,<br>${pl?'vencedores':'vencedor'} de la ${ord} ronda de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl?'podéis':'puedes'} escoger un regalo.</p>`:'<p>Esta ronda se queda sin vencedor: todos se pasaron o nadie apostó.</p>'}</section>
+<h2 class="c" style="margin-top:22px">Clasificación tras la ronda ${H.round}</h2>
+<section class="podwrap">${[3,1,0,2,4].filter(i=>sorted[i]).map(i=>`<div class="pod p${Math.min(rk[i],4)}"><div class="who">${esc(sorted[i].n)}</div><div>${P(sorted[i].n)} pts</div><div class="step" style="height:${hts[i]}em">${rk[i]}º</div></div>`).join('')}</section>
+${champ?`<section class="decree"><p class="prize">Fin de los Juegos</p><p><b>${champ}</b></p><p>campeón de los 29th Juegos del Ariel.</p></section>`:''}
+<div class="c">${H.round<4?'<button class="btn" data-a="again">Siguiente ronda</button>':'<button class="btn" data-a="newgame">Reiniciar los Juegos</button>'}</div>`}
 app.innerHTML=h;
 if(ph==='lobby'){try{new QRCode($('#qr'),{text:url,width:230,height:230})}catch(e){}$('#obj').oninput=e=>{H.obj=e.target.value};$('#real').oninput=e=>{H.real=e.target.value;ul()};}
 ul()}
@@ -95,7 +106,8 @@ if(a==='start'){H.realC=cents(num(H.real));H.pl.forEach(x=>x.bet='');H.phase='be
 else if(a==='close')H.phase='closed';
 else if(a==='reveal'){calc();H.phase='reveal'}
 else if(a==='podium')H.phase='podium';
-else if(a==='again'){H.phase='lobby';H.real='';H.res=[];H.win=[];H.pl.forEach(x=>x.bet='')}
+else if(a==='again'){H.round++;H.obj=CFG[H.round-1].o;H.phase='lobby';H.real=CFG[H.round-1].r;H.res=[];H.win=[];H.pl.forEach(x=>x.bet='')}
+else if(a==='newgame'){H.round=1;H.pts={};H.obj=CFG[0].o;H.phase='lobby';H.real=CFG[0].r;H.res=[];H.win=[];H.pl.forEach(x=>x.bet='')}
 all();rh()});
 
 /* ============ JUGADOR ============ */
@@ -111,11 +123,11 @@ conn.on('open',()=>{clearTimeout(to);conn.send({t:'join',n:name})});
 conn.on('data',d=>{if(d.t==='full')joinForm('La arena está llena (9 tributos).');else if(d.t==='ok'){name=d.n;sessionStorage.setItem('n29',name)}else if(d.t==='st'){S=d;draw()}});
 conn.on('close',()=>{view('<p class="err">Conexión perdida.</p><button class="btn" id="r">Reconectar</button>');$('#r').onclick=connect})})}
 function draw(){const b=num(S.bet),bs=b!=null?eur(cents(b)):'sin apuesta';
-if(S.phase==='lobby')view(`<h2>Dentro, ${esc(name)}</h2><p>Esperando a que empiece la ronda…</p>`);
-else if(S.phase==='bet'){view(`<h2>${esc(S.obj)}</h2><label>¿Cuánto vale? (€, con decimales)<input id="v" inputmode="decimal" placeholder="0,00" value="${esc(S.bet)}"></label><button class="btn" id="s">Enviar apuesta</button><p>${b!=null?'Apuesta enviada: '+bs+'. Puedes cambiarla hasta que se cierre.':''}</p>`);
+if(S.phase==='lobby')view(`<h2>Dentro, ${esc(name)}</h2><p>Ronda ${S.rd} de 4. Esperando a que empiece… Llevas <b>${S.pts}</b> puntos.</p>`);
+else if(S.phase==='bet'){view(`<h2>${esc(S.obj)}</h2><p class="rule">Piensa bien, tributo <b>${esc(name)}</b>: ¿cuál crees que es el precio justo? Recuerda: no seas tan ambicioso, porque si te pasas del precio no ganarás, y si te quedas corto, otros te vencerán.</p><label>¿Cuánto vale? (€, con decimales)<input id="v" inputmode="decimal" placeholder="0,00" value="${esc(S.bet)}"></label><button class="btn" id="s">Enviar apuesta</button><p>${b!=null?'Apuesta enviada: '+bs+'. Puedes cambiarla hasta que se cierre.':''}</p>`);
 $('#s').onclick=()=>{const v=$('#v').value;if(num(v)!=null)conn.send({t:'bet',v})}}
 else if(S.phase==='closed')view(`<h2>Apuestas cerradas</h2><p>Tu apuesta: <b>${bs}</b></p><p>Silencio en la arena…</p>`);
-else{const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.win?'<div class="decree"><b>¡Eres el vencedor!</b><br>Prepárate para escoger tu regalo.</div>':'<p>Esta vez la suerte no estuvo de tu lado.</p>'}`)}}
+else{const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.win?'<div class="decree"><b>¡Ganas esta ronda!</b><br>+1 punto</div>':m&&m.over?'<p>Te pasaste del precio: quedas fuera de esta ronda.</p>':'<p>Esta vez otro estuvo más cerca.</p>'}<p>Llevas <b>${S.pts}</b> puntos.</p>`)}}
 name?connect():joinForm()}
 
 /* ============ ARRANQUE ============ */
