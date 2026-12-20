@@ -38,8 +38,14 @@ tr.win td{background:rgba(242,177,52,.18);color:var(--gold);font-weight:700}
 .decree{text-align:center;border:3px double var(--gold);padding:1.2em;font-size:1.25em;line-height:1.4;animation:rise 1.4s ease-out both}
 .decree b{color:var(--gold);font-family:Cinzel,serif;font-size:1.3em}.prize{color:var(--ember);font-size:1.3em;font-weight:700;letter-spacing:.06em}
 @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.decree{animation:none}}
+@media (prefers-reduced-motion:reduce){.decree,.trans{animation:none}}
 .err{color:#ff8a70;text-align:center}
+.hero{text-align:center}.ask{font-family:Cinzel,serif;font-size:clamp(30px,5.5vw,90px);line-height:1.15;text-shadow:0 0 30px var(--ember);margin:.2em 0 .6em}
+.qrrow{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+.ranklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:14px 0}
+.rk{display:flex;gap:12px;border:2px solid var(--line);background:#000;padding:.3em .8em}.rk b{color:var(--gold);width:2em}.rk span{flex:1;overflow-wrap:anywhere}.rk em{font-style:normal;color:var(--gold)}.rk.off{opacity:.5}
+.trans{min-height:55vh;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Cinzel,serif;font-size:clamp(32px,6vw,96px);color:var(--gold);text-shadow:0 0 30px var(--ember);animation:rise 1.4s ease-out both}
+.final .p1 .step{height:15em}.final .p2 .step{height:9em}.final .p3 .step{height:6em}.final .p1 .who{font-size:2.6em;color:var(--gold)}
 .m{max-width:480px;margin:0 auto;text-align:center}.m .big{font-size:2em}
 @media (max-width:800px){.grid{grid-template-columns:1fr}}
 </style>
@@ -61,7 +67,8 @@ const CFG=[
 {o:'Álbum Dreamcatcher – Dystopia: Road to Utopia (6th Mini Album, Limited Edition)',r:'55,95'},
 {o:'Tomo del manga Fairy Tail (Norma Editorial, en español)',r:'7,12'},
 {o:'iPhone 12 Blanco 128 GB (Reacondicionado en estado bueno)',r:'283,00'}];
-const H={id:'',ready:false,phase:'lobby',obj:CFG[0].o,real:CFG[0].r,pl:[],res:[],win:[],realC:0,err:'',round:1,pts:{}};
+const PTS=[3,2,1],cur=()=>CFG[H.round-1];
+const H={id:'',ready:false,phase:'lobby',pl:[],res:[],gain:{},pts:{},realC:0,round:1,err:''};
 function host(){H.id='ariel29-'+Math.random().toString(36).slice(2,6);
 const p=new Peer(H.id);p.on('open',()=>{H.ready=true;rh()});
 p.on('error',e=>{if(e.type==='unavailable-id')host();else{H.err=e.type;rh()}});
@@ -70,44 +77,44 @@ function msg(c,m){if(m.t==='join'){const n=String(m.n||'').trim().slice(0,18)||'
 if(x){x.conn=c;x.on=true}else{if(H.pl.length>=9){c.send({t:'full'});return}x={n,conn:c,bet:'',on:true};H.pl.push(x)}
 c.send({t:'ok',n:x.n});snd(x);ul()}
 else if(m.t==='bet'){const x=H.pl.find(q=>q.conn===c);if(x&&H.phase==='bet'){x.bet=String(m.v).slice(0,12);snd(x);ul()}}}
-function snd(x){if(!x.conn||!x.conn.open)return;const rev=H.phase==='reveal'||H.phase==='podium',r=rev?H.res.find(q=>q.n===x.n):null;
-x.conn.send({t:'st',phase:H.phase,obj:H.obj,bet:x.bet,real:rev?H.realC:null,me:r?{c:r.c,d:r.d,win:H.win.includes(x.n),over:r.c!=null&&r.c>H.realC}:null,rd:H.round,pts:H.pts[x.n]||0})}
+function stand(){const a=H.pl.map(x=>({n:x.n,p:H.pts[x.n]||0,on:x.on})).sort((a,b)=>b.p-a.p);a.forEach(x=>x.r=a.findIndex(y=>y.p===x.p)+1);return a}
+function snd(x){if(!x.conn||!x.conn.open)return;const rev=H.phase==='reveal',fin=H.phase==='final',r=rev?H.res.find(q=>q.n===x.n):null,s=stand().find(q=>q.n===x.n);
+x.conn.send({t:'st',phase:H.phase,obj:cur().o,bet:x.bet,real:rev?H.realC:null,me:r?{c:r.c,d:r.d,over:r.c!=null&&r.c>H.realC,gain:H.gain[x.n]||0}:null,rd:H.round,pts:H.pts[x.n]||0,rk:fin&&s?s.r:null,champ:!!(fin&&s&&s.r===1&&s.p>0)})}
 const all=()=>H.pl.forEach(snd);
 function calc(){const rc=H.realC,g=r=>r.d==null?2:r.c>rc?1:0;
 H.res=H.pl.map(x=>{const v=num(x.bet);return{n:x.n,bet:x.bet,c:v==null?null:cents(v),d:v==null?null:Math.abs(cents(v)-rc)}});
-const ok=H.res.filter(r=>g(r)===0),m=ok.length?Math.min(...ok.map(r=>r.d)):null;
-H.win=ok.filter(r=>r.d===m).map(r=>r.n);H.win.forEach(n=>H.pts[n]=(H.pts[n]||0)+1);
-H.res.sort((a,b)=>g(a)-g(b)||a.d-b.d)}
-function ul(){const l=$('#plist');if(!l)return;const ph=H.phase;
-l.innerHTML=H.pl.map(x=>{const b=num(x.bet);return `<span class="chip ${ph==='bet'?(b!=null?'ok':''):(x.on?'':'off')} ${x.on?'':'off'}">${esc(x.n)}${ph==='bet'?(b!=null?' ✓':' …'):ph==='closed'?' · '+(b!=null?eur(cents(b)):'sin apuesta'):''}</span>`}).join('')||'<span class="hint">Nadie ha entrado todavía.</span>';
-const c=$('#cnt');if(c)c.textContent=H.pl.length+'/9';const g=$('#go');if(g)g.disabled=!(H.pl.length&&num(H.real)!=null)}
+H.res.sort((a,b)=>g(a)-g(b)||a.d-b.d);
+const ok=H.res.filter(r=>g(r)===0);H.gain={};
+ok.forEach(r=>{const p=PTS[ok.findIndex(y=>y.d===r.d)]||0;H.gain[r.n]=p;H.pts[r.n]=(H.pts[r.n]||0)+p})}
+function podium(a,fin){const t=a.slice(0,3);return `<div class="podwrap${fin?' final':''}">${[1,0,2].filter(i=>t[i]).map(i=>`<div class="pod p${Math.min(t[i].r,3)}"><div class="who">${esc(t[i].n)}</div><div>${t[i].p} pts</div><div class="step">${t[i].r}º</div></div>`).join('')}</div>`}
+function ranks(a){return `<div class="ranklist">${a.map(x=>`<div class="rk ${x.on?'':'off'}"><b>${x.r}º</b><span>${esc(x.n)}</span><em>${x.p} pts</em></div>`).join('')||'<p class="c">Los tributos irán apareciendo aquí…</p>'}</div>`}
+const board=()=>{const a=stand();return podium(a)+ranks(a)};
+function ul(){const s=$('#stand');if(s)s.innerHTML=board();const l=$('#plist');
+if(l){const ph=H.phase;l.innerHTML=H.pl.map(x=>{const b=num(x.bet);return `<span class="chip ${ph==='bet'&&b!=null?'ok':''} ${x.on?'':'off'}">${esc(x.n)}${ph==='bet'?(b!=null?' ✓':' …'):ph==='closed'?' · '+(b!=null?eur(cents(b)):'sin apuesta'):''}</span>`}).join('')}
+const c=$('#cnt');if(c)c.textContent=H.pl.length+'/9';const g=$('#go');if(g)g.disabled=!H.pl.length}
 function rh(){const ph=H.phase;if(!H.ready){app.innerHTML=head('Preparando la arena…')+(H.err?`<p class="err">Error de conexión (${esc(H.err)}). Recarga la página.</p>`:'');return}
-const url=location.origin+location.pathname+'?sala='+H.id;let h=head('Ronda '+H.round+' de 4 · El Precio Justo');
+const url=location.origin+location.pathname+'?sala='+H.id;let h=head(ph==='trans'||ph==='final'?'La gran final':'Ronda '+H.round+' de 4 · El Precio Justo');
 if(location.protocol==='file:')h+='<p class="err">Estás abriendo el archivo en local: los móviles no podrán entrar. Abre la URL pública de GitHub Pages.</p>';
-if(ph==='lobby')h+=`<div class="grid"><section class="panel c"><h2>Entrad, tributos</h2><div id="qr"></div><p class="url">${esc(url)}</p></section>
-<section class="panel"><h2>Preparar ronda</h2><label>Objeto<input id="obj" value="${esc(H.obj)}"></label>
-<label>Precio real (€), coma o punto — oculto<input id="real" type="password" autocomplete="off" inputmode="decimal" value="${esc(H.real)}"></label>
-<h2>Tributos <span id="cnt"></span></h2><div id="plist"></div><button class="btn" id="go" data-a="start">Empezar ronda</button></section></div>`;
-else if(ph==='bet')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Regla:</b> gana quien más se acerque por debajo del precio. Quien se pase queda fuera.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
-else if(ph==='closed')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
-else if(ph==='reveal')h+=`<section class="panel"><div class="big">${esc(H.obj)}</div><div class="price open">${eur(H.realC)}</div><img class="proof" src="ronda${H.round}.jpg" alt="Precio real en la tienda" onerror="this.remove()"><table>${H.res.map((r,i)=>{const w=H.win.includes(r.n);return `<tr class="${w?'win':''}"><td>${r.d==null?'—':r.c>H.realC?'✗':i+1+'º'}</td><td>${w?'▶ ':''}${esc(r.n)}</td><td>${r.c==null?'sin apuesta':eur(r.c)}</td><td>${r.d==null?'':r.c>H.realC?'✗ se pasó (queda fuera)':eur(r.d)+(r.c<H.realC?' ▼ por debajo':' ✓ exacto')}</td></tr>`}).join('')}</table><div class="c"><button class="btn" data-a="podium">Coronar al vencedor</button></div></section>`;
-else{const P=n=>H.pts[n]||0,sorted=[...H.pl].sort((a,b)=>P(b.n)-P(a.n)).slice(0,5),rk=sorted.map(x=>sorted.findIndex(y=>P(y.n)===P(x.n))+1),pl=H.win.length>1,nm=H.win.map(esc).join(' y '),ord=['primera','segunda','tercera','cuarta'][H.round-1],hts=[9,7.4,6,4.8,3.8];
-const champ=H.round===4&&sorted.length&&P(sorted[0].n)>0?sorted.filter(x=>P(x.n)===P(sorted[0].n)).map(x=>esc(x.n)).join(' y '):'';
-h+=`<section class="decree">${H.win.length?`<p>Ciudadanos de Panem, hijos del Distrito 29:<br>que se alce la voz y se encienda la llama.</p><p><b>${nm}</b>,<br>${pl?'vencedores':'vencedor'} de la ${ord} ronda de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl?'podéis':'puedes'} escoger un regalo.</p>`:'<p>Esta ronda se queda sin vencedor: todos se pasaron o nadie apostó.</p>'}</section>
-<h2 class="c" style="margin-top:22px">Clasificación tras la ronda ${H.round}</h2>
-<section class="podwrap">${[3,1,0,2,4].filter(i=>sorted[i]).map(i=>`<div class="pod p${Math.min(rk[i],4)}"><div class="who">${esc(sorted[i].n)}</div><div>${P(sorted[i].n)} pts</div><div class="step" style="height:${hts[i]}em">${rk[i]}º</div></div>`).join('')}</section>
-${champ?`<section class="decree"><p class="prize">Fin de los Juegos</p><p><b>${champ}</b></p><p>campeón de los 29th Juegos del Ariel.</p></section>`:''}
-<div class="c">${H.round<4?'<button class="btn" data-a="again">Siguiente ronda</button>':'<button class="btn" data-a="newgame">Reiniciar los Juegos</button>'}</div>`}
+if(ph==='lobby')h+=`<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
+<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
+else if(ph==='bet')h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> más cerca por debajo del precio: 3 puntos · 2º: 2 puntos · 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
+else if(ph==='closed')h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
+else if(ph==='reveal'){const a=stand();h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><div class="price open">${eur(H.realC)}</div><img class="proof" src="ronda${H.round}.jpg" alt="Precio real en la tienda" onerror="this.remove()"><table><tr><th>Puesto</th><th>Tributo</th><th>Apuesta</th><th>Diferencia</th><th>Puntos</th></tr>${H.res.map(r=>{const g=H.gain[r.n]||0;return `<tr class="${g?'win':''}"><td>${r.d==null?'—':r.c>H.realC?'✗':H.res.findIndex(y=>y.d===r.d)+1+'º'}</td><td>${esc(r.n)}</td><td>${r.c==null?'sin apuesta':eur(r.c)}</td><td>${r.d==null?'':r.c>H.realC?'se pasó':eur(r.d)+(r.c<H.realC?' por debajo':' exacto')}</td><td>${g?'+'+g:'0'}</td></tr>`}).join('')}</table></section>
+<section class="panel"><h2 class="c">Clasificación tras la ronda ${H.round}</h2>${podium(a)}${ranks(a)}<div class="c"><button class="btn" data-a="next">${H.round<4?'Pasar a la ronda '+(H.round+1):'Ver resultado final'}</button></div></section>`}
+else if(ph==='trans')h+=`<section class="trans"><p>¿Preparados para saber quién ha resultado victorioso?</p></section><div class="c"><button class="btn" data-a="final">Revelar al vencedor</button></div>`;
+else{const a=stand(),top=a.length&&a[0].p>0?a.filter(x=>x.p===a[0].p):[],pl=top.length>1,nm=top.map(x=>esc(x.n)).join(' y ');
+h+=`${podium(a,true)}<section class="decree">${top.length?`<p>Ciudadanos de Panem, hijos del Distrito 29:<br>la llama de los Juegos se ha encendido.</p><p><b>${nm}</b>,<br>${pl?'vencedores':'vencedor'} de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl?'podéis':'puedes'} escoger un regalo.</p><p>Que la fortuna os acompañe, ahora y siempre.</p>`:'<p>Los Juegos terminan sin vencedor: nadie sumó puntos.</p>'}</section>${ranks(a)}<div class="c"><button class="btn" data-a="newgame">Reiniciar los Juegos</button></div>`}
 app.innerHTML=h;
-if(ph==='lobby'){try{new QRCode($('#qr'),{text:url,width:230,height:230})}catch(e){}$('#obj').oninput=e=>{H.obj=e.target.value};$('#real').oninput=e=>{H.real=e.target.value;ul()};}
+if(ph==='lobby'){try{new QRCode($('#qr'),{text:url,width:200,height:200})}catch(e){}}
 ul()}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||room)return;const a=b.dataset.a;
-if(a==='start'){H.realC=cents(num(H.real));H.pl.forEach(x=>x.bet='');H.phase='bet'}
+if(a==='start'){H.realC=cents(num(cur().r));H.pl.forEach(x=>x.bet='');H.res=[];H.gain={};H.phase='bet'}
 else if(a==='close')H.phase='closed';
 else if(a==='reveal'){calc();H.phase='reveal'}
-else if(a==='podium')H.phase='podium';
-else if(a==='again'){H.round++;H.obj=CFG[H.round-1].o;H.phase='lobby';H.real=CFG[H.round-1].r;H.res=[];H.win=[];H.pl.forEach(x=>x.bet='')}
-else if(a==='newgame'){H.round=1;H.pts={};H.obj=CFG[0].o;H.phase='lobby';H.real=CFG[0].r;H.res=[];H.win=[];H.pl.forEach(x=>x.bet='')}
+else if(a==='next'){H.pl.forEach(x=>x.bet='');H.res=[];H.gain={};
+if(H.round<4){H.round++;H.phase='lobby'}else{H.phase='trans';setTimeout(()=>{if(H.phase==='trans'){H.phase='final';all();rh()}},6000)}}
+else if(a==='final')H.phase='final';
+else if(a==='newgame'){H.round=1;H.pts={};H.res=[];H.gain={};H.phase='lobby';H.pl.forEach(x=>x.bet='')}
 all();rh()});
 
 /* ============ JUGADOR ============ */
@@ -127,7 +134,9 @@ if(S.phase==='lobby')view(`<h2>Dentro, ${esc(name)}</h2><p>Ronda ${S.rd} de 4. E
 else if(S.phase==='bet'){view(`<h2>${esc(S.obj)}</h2><p class="rule">Piensa bien, tributo <b>${esc(name)}</b>: ¿cuál crees que es el precio justo? Recuerda: no seas tan ambicioso, porque si te pasas del precio no ganarás, y si te quedas corto, otros te vencerán.</p><label>¿Cuánto vale? (€, con decimales)<input id="v" inputmode="decimal" placeholder="0,00" value="${esc(S.bet)}"></label><button class="btn" id="s">Enviar apuesta</button><p>${b!=null?'Apuesta enviada: '+bs+'. Puedes cambiarla hasta que se cierre.':''}</p>`);
 $('#s').onclick=()=>{const v=$('#v').value;if(num(v)!=null)conn.send({t:'bet',v})}}
 else if(S.phase==='closed')view(`<h2>Apuestas cerradas</h2><p>Tu apuesta: <b>${bs}</b></p><p>Silencio en la arena…</p>`);
-else{const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.win?'<div class="decree"><b>¡Ganas esta ronda!</b><br>+1 punto</div>':m&&m.over?'<p>Te pasaste del precio: quedas fuera de esta ronda.</p>':'<p>Esta vez otro estuvo más cerca.</p>'}<p>Llevas <b>${S.pts}</b> puntos.</p>`)}}
+else if(S.phase==='reveal'){const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.over?'<p>Te pasaste del precio: 0 puntos.</p>':m&&m.c==null?'<p>No apostaste: 0 puntos.</p>':`<p>Esta ronda: <b>+${m?m.gain:0}</b> puntos.</p>`}<p>Llevas <b>${S.pts}</b> puntos.</p>`)}
+else if(S.phase==='trans')view('<h2>Silencio en la arena…</h2><p>El presentador va a anunciar al vencedor.</p>');
+else view(S.champ?'<div class="decree"><b>¡Eres el vencedor!</b><br>Prepárate para escoger tu premio.</div>':`<h2>Fin de los Juegos</h2><p>Has quedado en el puesto <b>${S.rk}º</b> con <b>${S.pts}</b> puntos.</p>`)}
 name?connect():joinForm()}
 
 /* ============ ARRANQUE ============ */
