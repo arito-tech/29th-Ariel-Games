@@ -1,178 +1,1085 @@
 <!DOCTYPE html>
 <html lang="es">
+<!-- MAPA DEL ARCHIVO (todo vive en este unico index.html)
+     1) <style>  : el aspecto (colores, tipografias, marcos, podio...). Cada regla lleva un comentario.
+     2) <body>   : solo contiene <div id="app">. El resto de la pantalla se dibuja desde JavaScript.
+     3) <script> : la logica. Tiene tres bloques: PRESENTADOR (pantalla grande), JUGADOR (movil) y ARRANQUE.
+     Las pantallas se llaman 'fases': lobby > bet > closed > reveal > (siguiente ronda) ... > trans > final.
+     Cuando cambies algo, busca primero el comentario de la parte que quieres tocar con Ctrl+F. -->
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>29th Juegos del Ariel</title>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-:root{--bg:#12100E;--panel:#1A1512;--blood:#6E1111;--blood2:#8E1616;--amber:#C86D1F;--gold:#D6A449;--fire:#E09F3E;--bone:#F3ECE1;--rose:#D8B4B8;--line:rgba(216,180,184,.8);--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .88 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:dark}
-*{box-sizing:border-box}
-::selection{background:var(--gold);color:var(--bg)}
-body{margin:0;min-height:100vh;position:relative;color:var(--bone);font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-size:clamp(21px,1.9vw,32px);font-variant-numeric:tabular-nums;padding:30px clamp(20px,3.4vw,56px) 48px;
-background:radial-gradient(ellipse at 12% 18%,rgba(110,17,17,.34),transparent 46%),radial-gradient(ellipse at 88% 82%,rgba(200,109,31,.16),transparent 50%),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65)),var(--bg)}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:var(--grain);opacity:.16;mix-blend-mode:overlay}
-body::after{content:"";position:fixed;inset:10px;border:2px solid var(--rose);pointer-events:none;z-index:5}
-#app{position:relative;z-index:1}
-h1,h2{margin:0}
-h1{font-family:'Saira Stencil One',Impact,'Arial Black',sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(30px,5vw,84px);letter-spacing:.1em;line-height:1.05;color:var(--bone)}
-h2{display:block;background:var(--blood);border-left:10px solid var(--gold);padding:.3em .9em;font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;font-size:1.15em;letter-spacing:.18em;text-transform:uppercase;color:var(--bone);margin-bottom:.8em}
-.top{text-align:center;margin:0 auto 26px;max-width:1300px;padding:14px 0 10px;border-top:2px solid var(--rose);border-bottom:2px solid var(--rose);outline:1px solid var(--rose);outline-offset:5px}
-.top svg{width:62px;height:62px}
-.top svg circle{stroke:var(--gold)}.top svg circle+circle{stroke:var(--rose)}.top svg path{fill:var(--amber)}
-.sub{margin:.4em 0 0;letter-spacing:.42em;text-transform:uppercase;color:var(--gold);font-weight:600}
-.panel{position:relative;background:var(--panel);padding:1.3em 1.6em;max-width:1300px;margin:0 auto 26px;border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-8px;box-shadow:6px 6px 0 rgba(0,0,0,.55)}
-.panel::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--grain);opacity:.09;mix-blend-mode:screen}
-.panel>*{position:relative}
-.c{text-align:center}
-.hero{text-align:center}
-.ask{font-family:'Saira Stencil One',Impact,sans-serif;text-transform:uppercase;font-size:clamp(30px,5vw,80px);line-height:1.08;letter-spacing:.06em;color:var(--bone);margin:.2em 0 .7em}
-.qrrow{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
-#qr{display:inline-block;padding:12px;background:var(--bone);border:3px solid var(--rose)}
-.url{word-break:break-all;font-size:.8em;color:var(--rose)}
-label{display:block;margin-bottom:.8em;color:var(--gold);text-transform:uppercase;letter-spacing:.14em;font-weight:600}
-input{width:100%;font:inherit;font-size:1.15em;color:var(--bone);background:#0C0A08;border:2px solid var(--rose);border-radius:0;padding:.4em .6em;margin-top:.25em;transition:border-color .15s}
-input:focus{border-color:var(--gold)}
-input:focus-visible,button:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
-.btn{font:inherit;font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:1.1em;background:var(--blood2);color:var(--bone);border:2px solid var(--gold);border-radius:0;padding:.6em 1.6em;cursor:pointer;margin-top:12px;box-shadow:4px 4px 0 rgba(0,0,0,.6);transition:background .15s,color .15s,transform .1s}
-.btn:hover:not(:disabled){background:var(--gold);color:var(--bg);border-color:var(--bone)}
-.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(0,0,0,.6)}
-.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
-.chip{display:inline-block;border:1px solid var(--rose);padding:.15em .8em;margin:0 8px 8px 0;background:#0C0A08;text-transform:uppercase;letter-spacing:.08em;font-weight:600;transition:border-color .2s,color .2s}
-.chip.ok{border-color:var(--gold);color:var(--gold)}.chip.off{opacity:.5}
-.big{font-family:'Saira Stencil One',Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(26px,4.2vw,66px);line-height:1.1;text-align:center;margin:.3em 0 .5em;color:var(--bone)}
-.price{font-family:'Saira Stencil One',Impact,sans-serif;font-size:clamp(50px,9vw,140px);letter-spacing:.04em;text-align:center;border:6px double var(--rose);padding:.06em;margin:14px 0;background:repeating-linear-gradient(-45deg,#0C0A08 0 16px,var(--blood) 16px 32px);color:var(--gold)}
-.price span{background:#0C0A08;padding:0 .35em}
-.price.open{background:var(--blood);color:var(--gold)}
-.proof{display:block;max-width:100%;margin:16px auto;padding:6px;background:var(--panel);border:2px solid var(--rose);outline:1px solid var(--rose);outline-offset:4px}
-table{width:100%;border-collapse:collapse}
-td,th{padding:.4em .6em;border-bottom:1px solid rgba(216,180,184,.28);text-align:left}
-th{color:var(--gold);text-transform:uppercase;letter-spacing:.14em;font-size:.85em;border-bottom:3px solid var(--rose)}
-tr.win td{background:var(--gold);color:var(--bg);font-weight:700}
-.sb{display:grid;gap:8px;max-width:900px;margin:10px auto 18px}
-.sbrow{display:flex;align-items:center;gap:16px;padding:.35em 1em;background:var(--panel);border:1px solid var(--line);border-left:10px solid var(--blood2);font-size:1.2em;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.sbrow b{width:2.2em;color:var(--gold);font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400}
-.sbrow span{flex:1;overflow-wrap:anywhere}.sbrow em{font-style:normal;font-weight:700;color:var(--bone);font-size:1.2em}
-.sbrow.first{background:var(--gold);color:var(--bg);border-color:var(--bone);border-left-color:var(--blood2);transform:scale(1.025);box-shadow:5px 5px 0 rgba(0,0,0,.6)}
-.sbrow.first b,.sbrow.first em{color:var(--bg)}.sbrow.off{opacity:.55}
-.podwrap{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:20px auto;max-width:1100px;min-height:62vh}
-.pod{flex:1;max-width:340px;text-align:center;animation:rise .9s var(--d,0s) both}
-.crown{width:92px;display:block;margin:0 auto 6px}
-.crown path{fill:var(--gold);stroke:var(--bone)}
-.step{display:flex;flex-direction:column;align-items:center;gap:.4em;padding:.9em .5em;color:var(--bone);background:var(--panel);border:2px solid var(--rose);outline:1px solid var(--rose);outline-offset:-8px;box-shadow:6px 6px 0 rgba(0,0,0,.6)}
-.p1 .step{height:40vh;background:var(--blood);border-color:var(--gold);outline-color:var(--gold)}.p2 .step{height:29vh}.p3 .step{height:22vh}
-.badge{width:2.3em;height:2.3em;display:grid;place-items:center;background:var(--gold);color:var(--bg);font-family:'Saira Stencil One',Impact,sans-serif;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
-.nm{font-family:'Saira Stencil One',Impact,sans-serif;text-transform:uppercase;letter-spacing:.05em;font-size:1.35em;overflow-wrap:anywhere;line-height:1.1}.p1 .nm{font-size:1.9em}
-.pt{color:var(--gold);font-weight:700;font-size:1.25em;letter-spacing:.08em}
-.decree{text-align:center;background:var(--blood);color:var(--bone);border:2px solid var(--rose);outline:1px solid var(--rose);outline-offset:-9px;padding:1.4em;font-size:1.3em;line-height:1.4;box-shadow:6px 6px 0 rgba(0,0,0,.6);animation:rise 1.4s ease-out both}
-.decree b{color:var(--gold);font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.06em;font-size:1.5em}
-.prize{color:var(--fire);font-size:1.3em;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.late{animation:rise 1.2s 7.2s both}.late2{animation:rise 1s 8.8s both}
-.trans{min-height:55vh;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Saira Stencil One',Impact,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-size:clamp(32px,6vw,96px);line-height:1.12;color:var(--gold);border-top:2px solid var(--rose);border-bottom:2px solid var(--rose);margin:20px 0;animation:rise 1.4s ease-out both}
-@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.pod,.decree,.trans,.late,.late2{animation:none}.btn,input,.chip{transition:none}}
-.rule{border-left:6px solid var(--amber);padding-left:.8em;text-align:left;font-style:italic;margin:0 0 1em}
-.err{color:#FF9C8F;text-align:center}
-.hint{color:var(--rose)}
-.m{max-width:480px;margin:0 auto;text-align:center}.m .big{font-size:2em}
-@media (max-width:800px){.podwrap{min-height:0}.p1 .step{height:30vh}.p2 .step{height:22vh}.p3 .step{height:16vh}body::after{inset:6px}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>29th Juegos del Ariel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@400;600;700&display=swap"
+          rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        /* COLORES: paleta con nombre. Cambia un valor aqui y cambia en toda la web. --bg fondo, --panel paneles, --blood/--blood2 rojo sangre, --gold dorado, --bone texto, --rose marcos. */
+        :root {
+            --bg: #12100E;
+            --panel: #1A1512;
+            --blood: #6E1111;
+            --blood2: #8E1616;
+            --amber: #C86D1F;
+            --gold: #D6A449;
+            --fire: #E09F3E;
+            --bone: #F3ECE1;
+            --rose: #D8B4B8;
+            --line: rgba(216, 180, 184, .8);
+            --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .88 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            color-scheme: dark
+        }
+
+        /* Regla base: el tamaño de las cajas incluye relleno y borde. */
+        * {
+            box-sizing: border-box
+        }
+
+        /* Color al seleccionar texto con el raton. */
+        ::selection {
+            background: var(--gold);
+            color: var(--bg)
+        }
+
+        /* FONDO GENERAL y tipografia base. font-size controla el tamaño de todo el texto (sube el segundo numero para letra mas grande en la tele). */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            position: relative;
+            color: var(--bone);
+            font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+            font-size: clamp(21px, 1.9vw, 32px);
+            font-variant-numeric: tabular-nums;
+            padding: 30px clamp(20px, 3.4vw, 56px) 48px;
+            background: radial-gradient(ellipse at 12% 18%, rgba(110, 17, 17, .34), transparent 46%), radial-gradient(ellipse at 88% 82%, rgba(200, 109, 31, .16), transparent 50%), radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .65)), var(--bg)
+        }
+
+        /* Capa de grano/ruido sobre todo el fondo (opacity: cantidad de grano). */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: var(--grain);
+            opacity: .16;
+            mix-blend-mode: overlay
+        }
+
+        /* Marco rosa fino que rodea toda la pantalla, como el margen de un poster. */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 10px;
+            border: 2px solid var(--rose);
+            pointer-events: none;
+            z-index: 5
+        }
+
+        /* Contenedor donde JavaScript dibuja todas las pantallas. */
+        #app {
+            position: relative;
+            z-index: 1
+        }
+
+        /* Quita margenes de titulos. */
+        h1, h2 {
+            margin: 0
+        }
+
+        /* TITULO PRINCIPAL: aspecto (tipografia stencil, tamaño, espaciado). El texto se cambia en el JavaScript, en la funcion head(). */
+        h1 {
+            font-family: 'Saira Stencil One', Impact, 'Arial Black', sans-serif;
+            font-weight: 400;
+            text-transform: uppercase;
+            font-size: clamp(30px, 5vw, 84px);
+            letter-spacing: .1em;
+            line-height: 1.05;
+            color: var(--bone)
+        }
+
+        /* TITULOS DE SECCION (por ejemplo 'Tributos', 'Clasificacion tras la ronda'): barra roja con filo dorado. */
+        h2 {
+            display: block;
+            background: var(--blood);
+            border-left: 10px solid var(--gold);
+            padding: .3em .9em;
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            font-weight: 400;
+            font-size: 1.15em;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--bone);
+            margin-bottom: .8em
+        }
+
+        /* CABECERA: caja con el emblema, el titulo y el subtitulo, con lineas rosa arriba y abajo. */
+        .top {
+            text-align: center;
+            margin: 0 auto 26px;
+            max-width: 1300px;
+            padding: 14px 0 10px;
+            border-top: 2px solid var(--rose);
+            border-bottom: 2px solid var(--rose);
+            outline: 1px solid var(--rose);
+            outline-offset: 5px
+        }
+
+        /* Tamaño del emblema (estrella) de la cabecera. */
+        .top svg {
+            width: 62px;
+            height: 62px
+        }
+
+        /* Color del aro exterior del emblema. */
+        .top svg circle {
+            stroke: var(--gold)
+        }
+
+        /* Color del aro interior del emblema. */
+        .top svg circle + circle {
+            stroke: var(--rose)
+        }
+
+        /* Color de la estrella del emblema. */
+        .top svg path {
+            fill: var(--amber)
+        }
+
+        /* SUBTITULO bajo el titulo (por ejemplo 'Ronda 2 de 4 · El Precio Justo'). */
+        .sub {
+            margin: .4em 0 0;
+            letter-spacing: .42em;
+            text-transform: uppercase;
+            color: var(--gold);
+            font-weight: 600
+        }
+
+        /* PANEL: la caja oscura con doble marco que contiene cada bloque de contenido. */
+        .panel {
+            position: relative;
+            background: var(--panel);
+            padding: 1.3em 1.6em;
+            max-width: 1300px;
+            margin: 0 auto 26px;
+            border: 1px solid var(--line);
+            outline: 1px solid var(--line);
+            outline-offset: -8px;
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, .55)
+        }
+
+        /* Grano suave dentro de cada panel. */
+        .panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: var(--grain);
+            opacity: .09;
+            mix-blend-mode: screen
+        }
+
+        /* Sube el contenido del panel por encima del grano. */
+        .panel > * {
+            position: relative
+        }
+
+        /* Clase para centrar texto. */
+        .c {
+            text-align: center
+        }
+
+        /* Panel de la pantalla de inicio (el del QR). */
+        .hero {
+            text-align: center
+        }
+
+        /* Frase grande '¿Preparados para jugar al Precio Justo?'. */
+        .ask {
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            text-transform: uppercase;
+            font-size: clamp(30px, 5vw, 80px);
+            line-height: 1.08;
+            letter-spacing: .06em;
+            color: var(--bone);
+            margin: .2em 0 .7em
+        }
+
+        /* Fila que contiene el codigo QR y la direccion. */
+        .qrrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap
+        }
+
+        /* Marco blanco alrededor del codigo QR. */
+        #qr {
+            display: inline-block;
+            padding: 12px;
+            background: var(--bone);
+            border: 3px solid var(--rose)
+        }
+
+        /* Direccion web que aparece junto al QR. */
+        .url {
+            word-break: break-all;
+            font-size: .8em;
+            color: var(--rose)
+        }
+
+        /* Etiquetas de formulario (en el movil: 'Tu nombre', '¿Cuanto vale?'). */
+        label {
+            display: block;
+            margin-bottom: .8em;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: .14em;
+            font-weight: 600
+        }
+
+        /* Campos de escritura (nombre y apuesta en el movil). */
+        input {
+            width: 100%;
+            font: inherit;
+            font-size: 1.15em;
+            color: var(--bone);
+            background: #0C0A08;
+            border: 2px solid var(--rose);
+            border-radius: 0;
+            padding: .4em .6em;
+            margin-top: .25em;
+            transition: border-color .15s
+        }
+
+        /* Campo de escritura cuando esta activo: borde dorado. */
+        input:focus {
+            border-color: var(--gold)
+        }
+
+        /* Contorno visible al navegar con teclado. */
+        input:focus-visible, button:focus-visible {
+            outline: 3px solid var(--bone);
+            outline-offset: 3px
+        }
+
+        /* BOTONES: color, borde, tamaño y sombra. */
+        .btn {
+            font: inherit;
+            font-weight: 700;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            font-size: 1.1em;
+            background: var(--blood2);
+            color: var(--bone);
+            border: 2px solid var(--gold);
+            border-radius: 0;
+            padding: .6em 1.6em;
+            cursor: pointer;
+            margin-top: 12px;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, .6);
+            transition: background .15s, color .15s, transform .1s
+        }
+
+        /* Boton al pasar el raton: pasa a dorado. */
+        .btn:hover:not(:disabled) {
+            background: var(--gold);
+            color: var(--bg);
+            border-color: var(--bone)
+        }
+
+        /* Boton mientras se pulsa: se hunde un poco. */
+        .btn:active:not(:disabled) {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0 rgba(0, 0, 0, .6)
+        }
+
+        /* Boton desactivado (por ejemplo 'Empezar ronda' sin tributos). */
+        .btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            box-shadow: none
+        }
+
+        /* FICHAS de los nombres durante las apuestas ('Ana ✓', 'Luis …'). */
+        .chip {
+            display: inline-block;
+            border: 1px solid var(--rose);
+            padding: .15em .8em;
+            margin: 0 8px 8px 0;
+            background: #0C0A08;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            font-weight: 600;
+            transition: border-color .2s, color .2s
+        }
+
+        /* Ficha de quien ya ha apostado: dorada. */
+        .chip.ok {
+            border-color: var(--gold);
+            color: var(--gold)
+        }
+
+        /* Ficha de quien se ha desconectado: apagada. */
+        .chip.off {
+            opacity: .5
+        }
+
+        /* NOMBRE DEL OBJETO en grande en cada ronda. */
+        .big {
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-size: clamp(26px, 4.2vw, 66px);
+            line-height: 1.1;
+            text-align: center;
+            margin: .3em 0 .5em;
+            color: var(--bone)
+        }
+
+        /* CAJA DEL PRECIO: franjas rojas y negras mientras esta tapado (??,?? €). */
+        .price {
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            font-size: clamp(50px, 9vw, 140px);
+            letter-spacing: .04em;
+            text-align: center;
+            border: 6px double var(--rose);
+            padding: .06em;
+            margin: 14px 0;
+            background: repeating-linear-gradient(-45deg, #0C0A08 0 16px, var(--blood) 16px 32px);
+            color: var(--gold)
+        }
+
+        /* Fondo oscuro detras de las cifras del precio. */
+        .price span {
+            background: #0C0A08;
+            padding: 0 .35em
+        }
+
+        /* Caja del precio ya revelado: fondo rojo con cifras doradas. */
+        .price.open {
+            background: var(--blood);
+            color: var(--gold)
+        }
+
+        /* CAPTURA DE LA TIENDA (ronda1.jpg a ronda4.jpg) que sale al revelar el precio. */
+        .proof {
+            display: block;
+            max-width: 100%;
+            margin: 16px auto;
+            padding: 6px;
+            background: var(--panel);
+            border: 2px solid var(--rose);
+            outline: 1px solid var(--rose);
+            outline-offset: 4px
+        }
+
+        /* TABLA de resultados de la ronda. */
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        /* Celdas de la tabla. */
+        td, th {
+            padding: .4em .6em;
+            border-bottom: 1px solid rgba(216, 180, 184, .28);
+            text-align: left
+        }
+
+        /* Cabecera de la tabla (Puesto, Tributo, Apuesta...). */
+        th {
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: .14em;
+            font-size: .85em;
+            border-bottom: 3px solid var(--rose)
+        }
+
+        /* Filas de quienes han ganado puntos en la ronda: fondo dorado. */
+        tr.win td {
+            background: var(--gold);
+            color: var(--bg);
+            font-weight: 700
+        }
+
+        /* SCOREBOARD: lista de puestos tras cada ronda y en el inicio de ronda. */
+        .sb {
+            display: grid;
+            gap: 8px;
+            max-width: 900px;
+            margin: 10px auto 18px
+        }
+
+        /* Cada fila del scoreboard (puesto, nombre, puntos). */
+        .sbrow {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: .35em 1em;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-left: 10px solid var(--blood2);
+            font-size: 1.2em;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-weight: 600
+        }
+
+        /* Numero de puesto de la fila. */
+        .sbrow b {
+            width: 2.2em;
+            color: var(--gold);
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            font-weight: 400
+        }
+
+        /* Nombre del participante en la fila. */
+        .sbrow span {
+            flex: 1;
+            overflow-wrap: anywhere
+        }
+
+        /* Puntos del participante en la fila. */
+        .sbrow em {
+            font-style: normal;
+            font-weight: 700;
+            color: var(--bone);
+            font-size: 1.2em
+        }
+
+        /* Fila del primer puesto: resaltada en dorado. */
+        .sbrow.first {
+            background: var(--gold);
+            color: var(--bg);
+            border-color: var(--bone);
+            border-left-color: var(--blood2);
+            transform: scale(1.025);
+            box-shadow: 5px 5px 0 rgba(0, 0, 0, .6)
+        }
+
+        /* Color del puesto y los puntos en la fila resaltada. */
+        .sbrow.first b, .sbrow.first em {
+            color: var(--bg)
+        }
+
+        /* Fila de quien esta desconectado: apagada. */
+        .sbrow.off {
+            opacity: .55
+        }
+
+        /* PODIO FINAL: contenedor de las tres columnas. */
+        .podwrap {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 18px;
+            margin: 20px auto;
+            max-width: 1100px;
+            min-height: 62vh
+        }
+
+        /* Una columna del podio y su animacion de aparicion. */
+        .pod {
+            flex: 1;
+            max-width: 340px;
+            text-align: center;
+            animation: rise .9s var(--d, 0s) both
+        }
+
+        /* Tamaño de la corona del primer puesto. */
+        .crown {
+            width: 92px;
+            display: block;
+            margin: 0 auto 6px
+        }
+
+        /* Color de la corona. */
+        .crown path {
+            fill: var(--gold);
+            stroke: var(--bone)
+        }
+
+        /* Bloque del podio (marco, fondo, sombra). */
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: .4em;
+            padding: .9em .5em;
+            color: var(--bone);
+            background: var(--panel);
+            border: 2px solid var(--rose);
+            outline: 1px solid var(--rose);
+            outline-offset: -8px;
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, .6)
+        }
+
+        /* Altura y color del 1er puesto (columna central, roja). */
+        .p1 .step {
+            height: 40vh;
+            background: var(--blood);
+            border-color: var(--gold);
+            outline-color: var(--gold)
+        }
+
+        /* Altura del 2º puesto. */
+        .p2 .step {
+            height: 29vh
+        }
+
+        /* Altura del 3er puesto. */
+        .p3 .step {
+            height: 22vh
+        }
+
+        /* Numero de puesto en el podio (octagono dorado). */
+        .badge {
+            width: 2.3em;
+            height: 2.3em;
+            display: grid;
+            place-items: center;
+            background: var(--gold);
+            color: var(--bg);
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
+        }
+
+        /* Nombre dentro de la columna del podio. */
+        .nm {
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            font-size: 1.35em;
+            overflow-wrap: anywhere;
+            line-height: 1.1
+        }
+
+        /* Nombre del primer puesto: mas grande. */
+        .p1 .nm {
+            font-size: 1.9em
+        }
+
+        /* Puntos dentro de la columna del podio. */
+        .pt {
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 1.25em;
+            letter-spacing: .08em
+        }
+
+        /* MENSAJE DEL GANADOR: caja roja con el decreto y el premio. */
+        .decree {
+            text-align: center;
+            background: var(--blood);
+            color: var(--bone);
+            border: 2px solid var(--rose);
+            outline: 1px solid var(--rose);
+            outline-offset: -9px;
+            padding: 1.4em;
+            font-size: 1.3em;
+            line-height: 1.4;
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, .6);
+            animation: rise 1.4s ease-out both
+        }
+
+        /* Nombre del ganador dentro del mensaje. */
+        .decree b {
+            color: var(--gold);
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            font-size: 1.5em
+        }
+
+        /* Frase del premio ('Como premio, puedes escoger un regalo'). */
+        .prize {
+            color: var(--fire);
+            font-size: 1.3em;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase
+        }
+
+        /* Retraso (7.2s) con el que aparece el mensaje del ganador tras el podio. */
+        .late {
+            animation: rise 1.2s 7.2s both
+        }
+
+        /* Retraso (8.8s) con el que aparece el boton de reiniciar. */
+        .late2 {
+            animation: rise 1s 8.8s both
+        }
+
+        /* PANTALLA DE TRANSICION '¿Preparados para saber quien ha resultado victorioso?'. */
+        .trans {
+            min-height: 55vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            font-size: clamp(32px, 6vw, 96px);
+            line-height: 1.12;
+            color: var(--gold);
+            border-top: 2px solid var(--rose);
+            border-bottom: 2px solid var(--rose);
+            margin: 20px 0;
+            animation: rise 1.4s ease-out both
+        }
+
+        /* Animacion de aparicion (sube y aparece). La usan el podio, el mensaje y la transicion. */
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(40px)
+            }
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Si el dispositivo pide menos movimiento, se quitan las animaciones. */
+        @media (prefers-reduced-motion: reduce) {
+            .pod, .decree, .trans, .late, .late2 {
+                animation: none
+            }
+
+            .btn, input, .chip {
+                transition: none
+            }
+        }
+
+        /* Frase de reglas que ven los jugadores en el movil ('Piensa bien, tributo...'). */
+        .rule {
+            border-left: 6px solid var(--amber);
+            padding-left: .8em;
+            text-align: left;
+            font-style: italic;
+            margin: 0 0 1em
+        }
+
+        /* Mensajes de error. */
+        .err {
+            color: #FF9C8F;
+            text-align: center
+        }
+
+        /* Textos de ayuda secundarios. */
+        .hint {
+            color: var(--rose)
+        }
+
+        /* Ancho de las pantallas del MOVIL (contenedor de los jugadores). */
+        .m {
+            max-width: 480px;
+            margin: 0 auto;
+            text-align: center
+        }
+
+        /* Tamaño del titulo grande en el movil. */
+        .m .big {
+            font-size: 2em
+        }
+
+        /* Ajustes para pantallas pequeñas (moviles). */
+        @media (max-width: 800px) {
+            .podwrap {
+                min-height: 0
+            }
+
+            .p1 .step {
+                height: 30vh
+            }
+
+            .p2 .step {
+                height: 22vh
+            }
+
+            .p3 .step {
+                height: 16vh
+            }
+
+            body::after {
+                inset: 6px
+            }
+        }
+
+        /* AÑADIDO: IMAGEN DEL OBJETO (objeto1.jpg a objeto4.jpg) que sale solo en la pantalla grande durante las apuestas. */
+        .obj {
+            display: block;
+            max-width: min(100%, 520px);
+            max-height: 36vh;
+            object-fit: contain;
+            margin: 10px auto 18px;
+            padding: 6px;
+            background: var(--panel);
+            border: 2px solid var(--rose);
+            outline: 1px solid var(--rose);
+            outline-offset: 4px
+        }
+
+        /* AÑADIDO: el scoreboard pasa a dos columnas cuando hay mas de 6 tributos, para que quepan hasta 12. */
+        .sb.wide {
+            max-width: 1300px;
+            grid-template-columns: 1fr 1fr;
+            grid-auto-flow: column;
+            grid-template-rows: repeat(var(--rows), auto)
+        }
+
+        @media (max-width: 800px) {
+            .sb.wide {
+                grid-template-columns: 1fr;
+                grid-auto-flow: row;
+                grid-template-rows: none
+            }
+        }
+    </style>
 </head>
 <body>
+<!-- Unico elemento de la pagina: JavaScript dibuja aqui todas las pantallas. El texto 'Conectando…' se ve un instante al cargar. -->
 <div id="app"><p class="c">Conectando…</p></div>
 <script>
-const $=s=>document.querySelector(s),app=$('#app');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const num=s=>{const v=parseFloat(String(s).trim().replace(',','.'));return isNaN(v)?null:v};
-const cents=v=>Math.round(v*100),eur=c=>(c/100).toFixed(2).replace('.',',')+' €';
-const emblem='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#ffcf4a" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="#ff2e93" stroke-width="2"/><path d="M50 12L58 42L88 50L58 58L50 88L42 58L12 50L42 42Z" fill="#2de2e6"/></svg>';
-const head=sub=>`<div class="top">${emblem}<h1>29th Juegos del Ariel</h1><p class="sub">${sub}</p></div>`;
-const room=new URLSearchParams(location.search).get('sala');
+    // UTILIDADES: $ busca un elemento; esc protege textos; num lee numeros con coma o punto; cents y eur convierten euros a centimos y viceversa.
+    const $ = s => document.querySelector(s), app = $('#app');
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const num = s => {
+        const v = parseFloat(String(s).trim().replace(',', '.'));
+        return isNaN(v) ? null : v
+    };
+    const cents = v => Math.round(v * 100), eur = c => (c / 100).toFixed(2).replace('.', ',') + ' €';
+    // EMBLEMA: dibujo (SVG) de la estrella de la cabecera. Sus colores finales se controlan en el CSS (.top svg).
+    const emblem = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#ffcf4a" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="#ff2e93" stroke-width="2"/><path d="M50 12L58 42L88 50L58 58L50 88L42 58L12 50L42 42Z" fill="#2de2e6"/></svg>';
+    // CABECERA DE TODAS LAS PANTALLAS (presentador y moviles).
+    // TITULO PRINCIPAL: cambia el texto entre <h1> y </h1>.
+    // ${sub} es el subtitulo, que cambia segun la pantalla.
+    const head = sub => `<div class="top">${emblem}<h1>29th Juegos del Ariel</h1><p class="sub">${sub}</p></div>`;
+    // Si la direccion lleva ?sala=XXXX es un MOVIL (jugador). Si no, es la pantalla grande (presentador).
+    const room = new URLSearchParams(location.search).get('sala');
+    // MAXIMO DE TRIBUTOS que pueden entrar (cambia el numero).
+    const MAX_TRIBUTOS = 12;
 
-/* ============ PRESENTADOR ============ */
-const CFG=[
-{o:'Figura Amiibo Kirby (Super Smash Bros. Ultimate, en caja)',r:'16,95'},
-{o:'Álbum Dreamcatcher – Dystopia: Road to Utopia (6th Mini Album, Limited Edition)',r:'55,95'},
-{o:'Tomo del manga Fairy Tail (Norma Editorial, en español)',r:'7,12'},
-{o:'iPhone 12 Blanco 128 GB (Reacondicionado en estado bueno)',r:'283,00'}];
-const PTS=[3,2,1],cur=()=>CFG[H.round-1];
-const H={id:'',ready:false,phase:'lobby',pl:[],res:[],gain:{},pts:{},realC:0,round:1,err:''};
-function host(){H.id='ariel29-'+Math.random().toString(36).slice(2,6);
-const p=new Peer(H.id);p.on('open',()=>{H.ready=true;rh()});
-p.on('error',e=>{if(e.type==='unavailable-id')host();else{H.err=e.type;rh()}});
-p.on('connection',c=>{c.on('data',m=>msg(c,m));c.on('close',()=>{const x=H.pl.find(q=>q.conn===c);if(x){x.on=false;ul()}})})}
-function msg(c,m){if(m.t==='join'){const n=String(m.n||'').trim().slice(0,18)||'Jugador';let x=H.pl.find(q=>q.n.toLowerCase()===n.toLowerCase());
-if(x){x.conn=c;x.on=true}else{if(H.pl.length>=9){c.send({t:'full'});return}x={n,conn:c,bet:'',on:true};H.pl.push(x)}
-c.send({t:'ok',n:x.n});snd(x);ul()}
-else if(m.t==='bet'){const x=H.pl.find(q=>q.conn===c);if(x&&H.phase==='bet'){x.bet=String(m.v).slice(0,12);snd(x);ul()}}}
-function stand(){const a=H.pl.map(x=>({n:x.n,p:H.pts[x.n]||0,on:x.on})).sort((a,b)=>b.p-a.p);a.forEach(x=>x.r=a.findIndex(y=>y.p===x.p)+1);return a}
-function snd(x){if(!x.conn||!x.conn.open)return;const rev=H.phase==='reveal',fin=H.phase==='final',r=rev?H.res.find(q=>q.n===x.n):null,s=stand().find(q=>q.n===x.n);
-x.conn.send({t:'st',phase:H.phase,obj:cur().o,bet:x.bet,real:rev?H.realC:null,me:r?{c:r.c,d:r.d,over:r.c!=null&&r.c>H.realC,gain:H.gain[x.n]||0}:null,rd:H.round,pts:H.pts[x.n]||0,rk:fin&&s?s.r:null,champ:!!(fin&&s&&s.r===1&&s.p>0)})}
-const all=()=>H.pl.forEach(snd);
-function calc(){const rc=H.realC,g=r=>r.d==null?2:r.c>rc?1:0;
-H.res=H.pl.map(x=>{const v=num(x.bet);return{n:x.n,bet:x.bet,c:v==null?null:cents(v),d:v==null?null:Math.abs(cents(v)-rc)}});
-H.res.sort((a,b)=>g(a)-g(b)||a.d-b.d);
-const ok=H.res.filter(r=>g(r)===0);H.gain={};
-ok.forEach(r=>{const p=PTS[ok.findIndex(y=>y.d===r.d)]||0;H.gain[r.n]=p;H.pts[r.n]=(H.pts[r.n]||0)+p})}
-function podium(a){const D={1:4.8,2:2.4,3:0.4},crown='<svg class="crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 52L2 12L28 30L50 4L72 30L98 12L92 52Z" fill="#ffcf4a" stroke="#fff" stroke-width="2"/></svg>';
-return `<div class="podwrap">${[1,0,2].filter(i=>a.slice(0,3)[i]).map(i=>{const t=a[i];return `<div class="pod p${Math.min(t.r,3)}" style="--d:${D[Math.min(t.r,3)]}s">${t.r===1?crown:''}<div class="step"><span class="badge">${t.r}</span><span class="nm">${esc(t.n)}</span><span class="pt">${t.p} pts</span></div></div>`}).join('')}</div>`}
-function scoreboard(a){return `<div class="sb">${a.map(x=>`<div class="sbrow ${x.r===1&&x.p>0?'first':''} ${x.on?'':'off'}"><b>${x.r}º</b><span>${esc(x.n)}</span><em>${x.p}</em></div>`).join('')||'<p class="c">Los tributos irán apareciendo aquí…</p>'}</div>`}
-const board=()=>scoreboard(stand());
-function ul(){const s=$('#stand');if(s)s.innerHTML=board();const l=$('#plist');
-if(l){const ph=H.phase;l.innerHTML=H.pl.map(x=>{const b=num(x.bet);return `<span class="chip ${ph==='bet'&&b!=null?'ok':''} ${x.on?'':'off'}">${esc(x.n)}${ph==='bet'?(b!=null?' ✓':' …'):ph==='closed'?' · '+(b!=null?eur(cents(b)):'sin apuesta'):''}</span>`}).join('')}
-const c=$('#cnt');if(c)c.textContent=H.pl.length+'/9';const g=$('#go');if(g)g.disabled=!H.pl.length}
-function rh(){const ph=H.phase;if(!H.ready){app.innerHTML=head('Preparando la arena…')+(H.err?`<p class="err">Error de conexión (${esc(H.err)}). Recarga la página.</p>`:'');return}
-const url=location.origin+location.pathname+'?sala='+H.id;let h=head(ph==='trans'||ph==='final'?'La gran final':'Ronda '+H.round+' de 4 · El Precio Justo');
-if(location.protocol==='file:')h+='<p class="err">Estás abriendo el archivo en local: los móviles no podrán entrar. Abre la URL pública de GitHub Pages.</p>';
-if(ph==='lobby')h+=`<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
+    /* ============ PRESENTADOR ============ */
+    // OBJETOS Y PRECIOS DE LAS 4 RONDAS. o = nombre que se muestra, r = precio real (con coma o punto).
+    // El orden es el orden de las rondas. Imagenes: objeto1.jpg.. (antes de revelar) y ronda1.jpg.. (al revelar).
+    const CFG = [
+        {o: 'Figura Amiibo Kirby (Super Smash Bros. Ultimate, en caja)', r: '16,95'},
+        {o: 'Álbum Dreamcatcher – Dystopia: Road to Utopia (6th Mini Album, Limited Edition)', r: '55,95'},
+        {o: 'Tomo del manga Fairy Tail (Norma Editorial, en español)', r: '7,12'},
+        {o: 'iPhone 12 Blanco 128 GB (Reacondicionado en estado bueno)', r: '283,00'}];
+    // PUNTOS por puesto: 1º 3 puntos, 2º 2 puntos, 3º 1 punto. cur() devuelve el objeto de la ronda actual.
+    const PTS = [3, 2, 1], cur = () => CFG[H.round - 1];
+    // ESTADO DEL PRESENTADOR: fase actual (phase), lista de tributos (pl), puntos (pts), ronda (round), precio en centimos (realC), resultados de la ronda (res) y puntos de la ronda (gain).
+    const H = {id: '', ready: false, phase: 'lobby', pl: [], res: [], gain: {}, pts: {}, realC: 0, round: 1, err: ''};
+
+    // CONEXION DEL PRESENTADOR: crea la sala (codigo ariel29-xxxx) y escucha a los moviles.
+    function host() {
+        H.id = 'ariel29-' + Math.random().toString(36).slice(2, 6);
+        const p = new Peer(H.id);
+        p.on('open', () => {
+            H.ready = true;
+            rh()
+        });
+        p.on('error', e => {
+            if (e.type === 'unavailable-id') host(); else {
+                H.err = e.type;
+                rh()
+            }
+        });
+        p.on('connection', c => {
+            c.on('data', m => msg(c, m));
+            c.on('close', () => {
+                const x = H.pl.find(q => q.conn === c);
+                if (x) {
+                    x.on = false;
+                    ul()
+                }
+            })
+        })
+    }
+
+    // MENSAJES QUE LLEGAN DE LOS MOVILES: 'join' (un tributo entra; limite MAX_TRIBUTOS) y 'bet' (una apuesta, solo en la fase de apuestas).
+    function msg(c, m) {
+        if (m.t === 'join') {
+            const n = String(m.n || '').trim().slice(0, 18) || 'Jugador';
+            let x = H.pl.find(q => q.n.toLowerCase() === n.toLowerCase());
+            if (x) {
+                x.conn = c;
+                x.on = true
+            } else {
+                if (H.pl.length >= MAX_TRIBUTOS) {
+                    c.send({t: 'full'});
+                    return
+                }
+                x = {n, conn: c, bet: '', on: true};
+                H.pl.push(x)
+            }
+            c.send({t: 'ok', n: x.n});
+            snd(x);
+            ul()
+        } else if (m.t === 'bet') {
+            const x = H.pl.find(q => q.conn === c);
+            if (x && H.phase === 'bet') {
+                x.bet = String(m.v).slice(0, 12);
+                snd(x);
+                ul()
+            }
+        }
+    }
+
+    // CLASIFICACION: ordena a los tributos por puntos y asigna puesto. Los empatados comparten puesto.
+    function stand() {
+        const a = H.pl.map(x => ({n: x.n, p: H.pts[x.n] || 0, on: x.on})).sort((a, b) => b.p - a.p);
+        a.forEach(x => x.r = a.findIndex(y => y.p === x.p) + 1);
+        return a
+    }
+
+    // ENVIO DE DATOS A UN MOVIL: fase, objeto, su apuesta, el precio real (solo al revelar), sus puntos y su puesto final. El movil no recibe imagenes.
+    function snd(x) {
+        if (!x.conn || !x.conn.open) return;
+        const rev = H.phase === 'reveal', fin = H.phase === 'final', r = rev ? H.res.find(q => q.n === x.n) : null,
+            s = stand().find(q => q.n === x.n);
+        x.conn.send({
+            t: 'st',
+            phase: H.phase,
+            obj: cur().o,
+            bet: x.bet,
+            real: rev ? H.realC : null,
+            me: r ? {c: r.c, d: r.d, over: r.c != null && r.c > H.realC, gain: H.gain[x.n] || 0} : null,
+            rd: H.round,
+            pts: H.pts[x.n] || 0,
+            rk: fin && s ? s.r : null,
+            champ: !!(fin && s && s.r === 1 && s.p > 0)
+        })
+    }
+
+    // Envia el estado actual a todos los moviles.
+    const all = () => H.pl.forEach(snd);
+
+    // CALCULO DE LA RONDA: separa a quien se pasa (0 puntos) y reparte 3, 2 y 1 puntos entre los mas cercanos por debajo. Los empates comparten puntos.
+    function calc() {
+        const rc = H.realC, g = r => r.d == null ? 2 : r.c > rc ? 1 : 0;
+        H.res = H.pl.map(x => {
+            const v = num(x.bet);
+            return {n: x.n, bet: x.bet, c: v == null ? null : cents(v), d: v == null ? null : Math.abs(cents(v) - rc)}
+        });
+        H.res.sort((a, b) => g(a) - g(b) || a.d - b.d);
+        const ok = H.res.filter(r => g(r) === 0);
+        H.gain = {};
+        ok.forEach(r => {
+            const p = PTS[ok.findIndex(y => y.d === r.d)] || 0;
+            H.gain[r.n] = p;
+            H.pts[r.n] = (H.pts[r.n] || 0) + p
+        })
+    }
+
+    // PODIO FINAL: dibuja las 3 columnas. D = segundos en que aparece cada puesto (3º, 2º, 1º).
+    function podium(a) {
+        const D = {1: 4.8, 2: 2.4, 3: 0.4},
+            crown = '<svg class="crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 52L2 12L28 30L50 4L72 30L98 12L92 52Z" fill="#ffcf4a" stroke="#fff" stroke-width="2"/></svg>';
+        return `<div class="podwrap">${[1, 0, 2].filter(i => a.slice(0, 3)[i]).map(i => {
+            const t = a[i];
+            return `<div class="pod p${Math.min(t.r, 3)}" style="--d:${D[Math.min(t.r, 3)]}s">${t.r === 1 ? crown : ''}<div class="step"><span class="badge">${t.r}</span><span class="nm">${esc(t.n)}</span><span class="pt">${t.p} pts</span></div></div>`
+        }).join('')}</div>`
+    }
+
+    // SCOREBOARD: lista de puestos. Resalta al primero solo si tiene puntos. Con mas de 6 tributos usa dos columnas.
+    function scoreboard(a) {
+        return `<div class="sb${a.length > 6 ? ' wide' : ''}" style="--rows:${Math.ceil(a.length / 2)}">${a.map(x => `<div class="sbrow ${x.r === 1 && x.p > 0 ? 'first' : ''} ${x.on ? '' : 'off'}"><b>${x.r}º</b><span>${esc(x.n)}</span><em>${x.p}</em></div>`).join('') || '<p class="c">Los tributos irán apareciendo aquí…</p>'}</div>`
+    }
+
+    // Scoreboard de la pantalla de inicio de ronda.
+    const board = () => scoreboard(stand());
+
+    // ACTUALIZA SIN REDIBUJAR TODO: la lista de tributos del inicio, las fichas de apuestas y el contador de tributos.
+    function ul() {
+        const s = $('#stand');
+        if (s) s.innerHTML = board();
+        const l = $('#plist');
+        if (l) {
+            const ph = H.phase;
+            l.innerHTML = H.pl.map(x => {
+                const b = num(x.bet);
+                return `<span class="chip ${ph === 'bet' && b != null ? 'ok' : ''} ${x.on ? '' : 'off'}">${esc(x.n)}${ph === 'bet' ? (b != null ? ' ✓' : ' …') : ph === 'closed' ? ' · ' + (b != null ? eur(cents(b)) : 'sin apuesta') : ''}</span>`
+            }).join('')
+        }
+        const c = $('#cnt');
+        if (c) c.textContent = H.pl.length + '/' + MAX_TRIBUTOS;
+        const g = $('#go');
+        if (g) g.disabled = !H.pl.length
+    }
+
+    // DIBUJA LA PANTALLA GRANDE segun la fase. Cada bloque de plantilla corresponde a una pantalla:
+    function rh() {
+        const ph = H.phase;
+        if (!H.ready) {
+            app.innerHTML = head('Preparando la arena…') + (H.err ? `<p class="err">Error de conexión (${esc(H.err)}). Recarga la página.</p>` : '');
+            return
+        }
+        const url = location.origin + location.pathname + '?sala=' + H.id;
+        let h = head(ph === 'trans' || ph === 'final' ? 'La gran final' : 'Ronda ' + H.round + ' de 4 · El Precio Justo');
+        if (location.protocol === 'file:') h += '<p class="err">Estás abriendo el archivo en local: los móviles no podrán entrar. Abre la URL pública de GitHub Pages.</p>';
+        // FASE lobby (inicio de ronda): titulo, QR, '¿Preparados...?' y scoreboard de tributos con boton 'Empezar ronda'.
+        // FASE bet (apuestas): nombre del objeto, IMAGEN DEL OBJETO, reglas y fichas de quien ya ha apostado.
+        // FASE closed (apuestas cerradas): objeto, imagen y precio tapado ??,?? €.
+        // FASE reveal: precio real, captura de la tienda, tabla de la ronda y scoreboard (en la ronda 4 no hay scoreboard).
+        // FASE trans: pantalla '¿Preparados para saber quien ha resultado victorioso?'.
+        // FASE final: podio animado y mensaje del ganador con el premio (ultimo bloque 'else').
+        if (ph === 'lobby') h += `<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
 <section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
-else if(ph==='bet')h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> más cerca por debajo del precio: 3 puntos · 2º: 2 puntos · 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
-else if(ph==='closed')h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
-else if(ph==='reveal'){const a=stand();h+=`<section class="panel"><div class="big">${esc(cur().o)}</div><div class="price open">${eur(H.realC)}</div><img class="proof" src="ronda${H.round}.jpg" alt="Precio real en la tienda" onerror="this.remove()"><table><tr><th>Puesto</th><th>Tributo</th><th>Apuesta</th><th>Diferencia</th><th>Puntos</th></tr>${H.res.map(r=>{const g=H.gain[r.n]||0;return `<tr class="${g?'win':''}"><td>${r.d==null?'—':r.c>H.realC?'✗':H.res.findIndex(y=>y.d===r.d)+1+'º'}</td><td>${esc(r.n)}</td><td>${r.c==null?'sin apuesta':eur(r.c)}</td><td>${r.d==null?'':r.c>H.realC?'se pasó':eur(r.d)+(r.c<H.realC?' por debajo':' exacto')}</td><td>${g?'+'+g:'0'}</td></tr>`}).join('')}</table></section>
-<section class="panel">${H.round<4?`<h2 class="c">Clasificación tras la ronda ${H.round}</h2>${scoreboard(a)}`:''}<div class="c"><button class="btn" data-a="next">${H.round<4?'Pasar a la ronda '+(H.round+1):'Ver resultado final'}</button></div></section>`}
-else if(ph==='trans')h+=`<section class="trans"><p>¿Preparados para saber quién ha resultado victorioso?</p></section><div class="c"><button class="btn" data-a="final">Revelar al vencedor</button></div>`;
-else{const a=stand(),top=a.length&&a[0].p>0?a.filter(x=>x.p===a[0].p):[],pl=top.length>1,nm=top.map(x=>esc(x.n)).join(' y ');
-h+=`${podium(a)}<section class="decree late">${top.length?`<p>Ciudadanos de Panem, hijos del Distrito 29:<br>la llama de los Juegos se ha encendido.</p><p><b>${nm}</b>,<br>${pl?'vencedores':'vencedor'} del primer juego de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl?'podéis':'puedes'} escoger un regalo.</p><p>Que la fortuna os acompañe, ahora y siempre.</p>`:'<p>Los Juegos terminan sin vencedor: nadie sumó puntos.</p>'}</section><div class="c late2"><button class="btn" data-a="newgame">Reiniciar los Juegos</button></div>`}
-app.innerHTML=h;
-if(ph==='lobby'){try{new QRCode($('#qr'),{text:url,width:200,height:200})}catch(e){}}
-ul()}
-app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||room)return;const a=b.dataset.a;
-if(a==='start'){H.realC=cents(num(cur().r));H.pl.forEach(x=>x.bet='');H.res=[];H.gain={};H.phase='bet'}
-else if(a==='close')H.phase='closed';
-else if(a==='reveal'){calc();H.phase='reveal'}
-else if(a==='next'){H.pl.forEach(x=>x.bet='');H.res=[];H.gain={};
-if(H.round<4){H.round++;H.phase='lobby'}else{H.phase='trans';setTimeout(()=>{if(H.phase==='trans'){H.phase='final';all();rh()}},6000)}}
-else if(a==='final')H.phase='final';
-else if(a==='newgame'){H.round=1;H.pts={};H.res=[];H.gain={};H.phase='lobby';H.pl.forEach(x=>x.bet='')}
-all();rh()});
+        else if (ph === 'bet') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> más cerca por debajo del precio: 3 puntos · 2º: 2 puntos · 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
+        else if (ph === 'closed') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
+        else if (ph === 'reveal') {
+            const a = stand();
+            h += `<section class="panel"><div class="big">${esc(cur().o)}</div><div class="price open">${eur(H.realC)}</div><img class="proof" src="ronda${H.round}.jpg" alt="Precio real en la tienda" onerror="this.remove()"><table><tr><th>Puesto</th><th>Tributo</th><th>Apuesta</th><th>Diferencia</th><th>Puntos</th></tr>${H.res.map(r => {
+                const g = H.gain[r.n] || 0;
+                return `<tr class="${g ? 'win' : ''}"><td>${r.d == null ? '—' : r.c > H.realC ? '✗' : H.res.findIndex(y => y.d === r.d) + 1 + 'º'}</td><td>${esc(r.n)}</td><td>${r.c == null ? 'sin apuesta' : eur(r.c)}</td><td>${r.d == null ? '' : r.c > H.realC ? 'se pasó' : eur(r.d) + (r.c < H.realC ? ' por debajo' : ' exacto')}</td><td>${g ? '+' + g : '0'}</td></tr>`
+            }).join('')}</table></section>
+<section class="panel">${H.round < 4 ? `<h2 class="c">Clasificación tras la ronda ${H.round}</h2>${scoreboard(a)}` : ''}<div class="c"><button class="btn" data-a="next">${H.round < 4 ? 'Pasar a la ronda ' + (H.round + 1) : 'Ver resultado final'}</button></div></section>`
+        } else if (ph === 'trans') h += `<section class="trans"><p>¿Preparados para saber quién ha resultado victorioso?</p></section><div class="c"><button class="btn" data-a="final">Revelar al vencedor</button></div>`;
+        else {
+            const a = stand(), top = a.length && a[0].p > 0 ? a.filter(x => x.p === a[0].p) : [], pl = top.length > 1,
+                nm = top.map(x => esc(x.n)).join(' y ');
+            h += `${podium(a)}<section class="decree late">${top.length ? `<p>Ciudadanos de Panem, hijos del Distrito 29:<br>la llama de los Juegos se ha encendido.</p><p><b>${nm}</b>,<br>${pl ? 'vencedores' : 'vencedor'} del primer juego de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl ? 'podéis' : 'puedes'} escoger un regalo.</p><p>Que la fortuna os acompañe, ahora y siempre.</p>` : '<p>Los Juegos terminan sin vencedor: nadie sumó puntos.</p>'}</section><div class="c late2"><button class="btn" data-a="newgame">Reiniciar los Juegos</button></div>`
+        }
+        app.innerHTML = h;
+        if (ph === 'lobby') {
+            try {
+                new QRCode($('#qr'), {text: url, width: 200, height: 200})
+            } catch (e) {
+            }
+        }
+        ul()
+    }
 
-/* ============ JUGADOR ============ */
-function player(){let name=sessionStorage.getItem('n29')||'',conn,S=null;
-const view=h=>{app.innerHTML=`<div class="m">${head('Tributo')}${h}</div>`};
-const joinForm=(m='')=>{view(`<p class="err">${m}</p><label>Tu nombre<input id="nm" maxlength="18" autocomplete="off" value="${esc(name)}"></label><button class="btn" id="j">Entrar a la arena</button>`);
-$('#j').onclick=()=>{const n=$('#nm').value.trim();if(!n)return;name=n;sessionStorage.setItem('n29',n);connect()}};
-function connect(){view('<p>Conectando con la arena…</p>');const p=new Peer();
-p.on('error',()=>joinForm('No se pudo conectar. Comprueba el internet y la dirección.'));
-p.on('open',()=>{conn=p.connect(room,{reliable:true});
-const to=setTimeout(()=>joinForm('El presentador no responde. Revisa que su pantalla esté abierta.'),9000);
-conn.on('open',()=>{clearTimeout(to);conn.send({t:'join',n:name})});
-conn.on('data',d=>{if(d.t==='full')joinForm('La arena está llena (9 tributos).');else if(d.t==='ok'){name=d.n;sessionStorage.setItem('n29',name)}else if(d.t==='st'){S=d;draw()}});
-conn.on('close',()=>{view('<p class="err">Conexión perdida.</p><button class="btn" id="r">Reconectar</button>');$('#r').onclick=connect})})}
-function draw(){const b=num(S.bet),bs=b!=null?eur(cents(b)):'sin apuesta';
-if(S.phase==='lobby')view(`<h2>Dentro, ${esc(name)}</h2><p>Ronda ${S.rd} de 4. Esperando a que empiece… Llevas <b>${S.pts}</b> puntos.</p>`);
-else if(S.phase==='bet'){view(`<h2>${esc(S.obj)}</h2><p class="rule">Piensa bien, tributo <b>${esc(name)}</b>: ¿cuál crees que es el precio justo? Recuerda: no seas tan ambicioso, porque si te pasas del precio no ganarás, y si te quedas corto, otros te vencerán.</p><label>¿Cuánto vale? (€, con decimales)<input id="v" inputmode="decimal" placeholder="0,00" value="${esc(S.bet)}"></label><button class="btn" id="s">Enviar apuesta</button><p>${b!=null?'Apuesta enviada: '+bs+'. Puedes cambiarla hasta que se cierre.':''}</p>`);
-$('#s').onclick=()=>{const v=$('#v').value;if(num(v)!=null)conn.send({t:'bet',v})}}
-else if(S.phase==='closed')view(`<h2>Apuestas cerradas</h2><p>Tu apuesta: <b>${bs}</b></p><p>Silencio en la arena…</p>`);
-else if(S.phase==='reveal'){const m=S.me;view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m&&m.d!=null?' · diferencia '+eur(m.d):''}</p>${m&&m.over?'<p>Te pasaste del precio: 0 puntos.</p>':m&&m.c==null?'<p>No apostaste: 0 puntos.</p>':`<p>Esta ronda: <b>+${m?m.gain:0}</b> puntos.</p>`}<p>Llevas <b>${S.pts}</b> puntos.</p>`)}
-else if(S.phase==='trans')view('<h2>Silencio en la arena…</h2><p>El presentador va a anunciar al vencedor.</p>');
-else{const fin=()=>view(S.champ?'<div class="decree"><b>¡Eres el vencedor!</b><br>Prepárate para escoger tu premio.</div>':`<h2>Fin de los Juegos</h2><p>Has quedado en el puesto <b>${S.rk}º</b> con <b>${S.pts}</b> puntos.</p>`);view('<h2>Mirad la pantalla…</h2><p>El podio se está revelando.</p>');setTimeout(()=>{if(S&&S.phase==='final')fin()},8500)}}
-name?connect():joinForm()}
+    // BOTONES DEL PRESENTADOR: start empieza la ronda, close cierra apuestas, reveal calcula y muestra el precio, next pasa de ronda (o a la transicion tras la 4ª), final muestra el podio, newgame reinicia todo.
+    app.addEventListener('click', e => {
+        const b = e.target.closest('[data-a]');
+        if (!b || room) return;
+        const a = b.dataset.a;
+        if (a === 'start') {
+            H.realC = cents(num(cur().r));
+            H.pl.forEach(x => x.bet = '');
+            H.res = [];
+            H.gain = {};
+            H.phase = 'bet'
+        } else if (a === 'close') H.phase = 'closed';
+        else if (a === 'reveal') {
+            calc();
+            H.phase = 'reveal'
+        } else if (a === 'next') {
+            H.pl.forEach(x => x.bet = '');
+            H.res = [];
+            H.gain = {};
+            if (H.round < 4) {
+                H.round++;
+                H.phase = 'lobby'
+            } else {
+                H.phase = 'trans';
+                setTimeout(() => {
+                    if (H.phase === 'trans') {
+                        H.phase = 'final';
+                        all();
+                        rh()
+                    }
+                }, 6000)
+            }
+        } else if (a === 'final') H.phase = 'final';
+        else if (a === 'newgame') {
+            H.round = 1;
+            H.pts = {};
+            H.res = [];
+            H.gain = {};
+            H.phase = 'lobby';
+            H.pl.forEach(x => x.bet = '')
+        }
+        all();
+        rh()
+    });
 
-/* ============ ARRANQUE ============ */
-if(typeof Peer==='undefined')app.innerHTML=head('Error')+'<p class="err">No se pudo cargar la librería de conexión (PeerJS). Revisa internet o desactiva bloqueadores de anuncios para esta página.</p>';
-else room?player():host();
+    /* ============ JUGADOR ============ */
+    // PANTALLAS DEL MOVIL (jugador). Cada fase del presentador tiene aqui su version:
+    function player() {
+        let name = sessionStorage.getItem('n29') || '', conn, S = null;
+        const view = h => {
+            app.innerHTML = `<div class="m">${head('Tributo')}${h}</div>`
+        };
+        const joinForm = (m = '') => {
+            view(`<p class="err">${m}</p><label>Tu nombre<input id="nm" maxlength="18" autocomplete="off" value="${esc(name)}"></label><button class="btn" id="j">Entrar a la arena</button>`);
+            $('#j').onclick = () => {
+                const n = $('#nm').value.trim();
+                if (!n) return;
+                name = n;
+                sessionStorage.setItem('n29', n);
+                connect()
+            }
+        };
+
+        // CONEXION DEL MOVIL con la sala del presentador, y mensajes de error si falla.
+        function connect() {
+            view('<p>Conectando con la arena…</p>');
+            const p = new Peer();
+            p.on('error', () => joinForm('No se pudo conectar. Comprueba el internet y la dirección.'));
+            p.on('open', () => {
+                conn = p.connect(room, {reliable: true});
+                const to = setTimeout(() => joinForm('El presentador no responde. Revisa que su pantalla esté abierta.'), 9000);
+                conn.on('open', () => {
+                    clearTimeout(to);
+                    conn.send({t: 'join', n: name})
+                });
+                conn.on('data', d => {
+                    if (d.t === 'full') joinForm('La arena está llena (' + MAX_TRIBUTOS + ' tributos).'); else if (d.t === 'ok') {
+                        name = d.n;
+                        sessionStorage.setItem('n29', name)
+                    } else if (d.t === 'st') {
+                        S = d;
+                        draw()
+                    }
+                });
+                conn.on('close', () => {
+                    view('<p class="err">Conexión perdida.</p><button class="btn" id="r">Reconectar</button>');
+                    $('#r').onclick = connect
+                })
+            })
+        }
+
+        // DIBUJA LA PANTALLA DEL MOVIL segun la fase: lobby (espera), bet (apuesta, con la frase 'Piensa bien, tributo...'), closed, reveal (puntos de la ronda), trans y final (el resultado se retrasa 8,5 segundos para no destripar el podio).
+        function draw() {
+            const b = num(S.bet), bs = b != null ? eur(cents(b)) : 'sin apuesta';
+            if (S.phase === 'lobby') view(`<h2>Dentro, ${esc(name)}</h2><p>Ronda ${S.rd} de 4. Esperando a que empiece… Llevas <b>${S.pts}</b> puntos.</p>`);
+            else if (S.phase === 'bet') {
+                view(`<h2>${esc(S.obj)}</h2><p class="rule">Piensa bien, tributo <b>${esc(name)}</b>: ¿cuál crees que es el precio justo? Recuerda: no seas tan ambicioso, porque si te pasas del precio no ganarás, y si te quedas corto, otros te vencerán.</p><label>¿Cuánto vale? (€, con decimales)<input id="v" inputmode="decimal" placeholder="0,00" value="${esc(S.bet)}"></label><button class="btn" id="s">Enviar apuesta</button><p>${b != null ? 'Apuesta enviada: ' + bs + '. Puedes cambiarla hasta que se cierre.' : ''}</p>`);
+                $('#s').onclick = () => {
+                    const v = $('#v').value;
+                    if (num(v) != null) conn.send({t: 'bet', v})
+                }
+            } else if (S.phase === 'closed') view(`<h2>Apuestas cerradas</h2><p>Tu apuesta: <b>${bs}</b></p><p>Silencio en la arena…</p>`);
+            else if (S.phase === 'reveal') {
+                const m = S.me;
+                view(`<h2>Precio real</h2><div class="big">${eur(S.real)}</div><p>Tu apuesta: ${bs}${m && m.d != null ? ' · diferencia ' + eur(m.d) : ''}</p>${m && m.over ? '<p>Te pasaste del precio: 0 puntos.</p>' : m && m.c == null ? '<p>No apostaste: 0 puntos.</p>' : `<p>Esta ronda: <b>+${m ? m.gain : 0}</b> puntos.</p>`}<p>Llevas <b>${S.pts}</b> puntos.</p>`)
+            } else if (S.phase === 'trans') view('<h2>Silencio en la arena…</h2><p>El presentador va a anunciar al vencedor.</p>');
+            else {
+                const fin = () => view(S.champ ? '<div class="decree"><b>¡Eres el vencedor!</b><br>Prepárate para escoger tu premio.</div>' : `<h2>Fin de los Juegos</h2><p>Has quedado en el puesto <b>${S.rk}º</b> con <b>${S.pts}</b> puntos.</p>`);
+                view('<h2>Mirad la pantalla…</h2><p>El podio se está revelando.</p>');
+                setTimeout(() => {
+                    if (S && S.phase === 'final') fin()
+                }, 8500)
+            }
+        }
+
+        name ? connect() : joinForm()
+    }
+
+    /* ============ ARRANQUE ============ */
+    // ARRANQUE: comprueba que la libreria de conexion ha cargado y abre la pantalla de presentador o de jugador.
+    if (typeof Peer === 'undefined') app.innerHTML = head('Error') + '<p class="err">No se pudo cargar la librería de conexión (PeerJS). Revisa internet o desactiva bloqueadores de anuncios para esta página.</p>';
+    else room ? player() : host();
 </script>
 </body>
 </html>
