@@ -127,9 +127,10 @@
         }
 
         /* Tamaño del emblema (estrella) de la cabecera. */
-        .top svg {
-            width: 62px;
-            height: 62px
+        .top img.logo{
+            width: 90px;
+            height: 90px;
+            object-fit: contain
         }
 
         /* Color del aro exterior del emblema. */
@@ -755,7 +756,7 @@
     };
     const cents = v => Math.round(v * 100), eur = c => (c / 100).toFixed(2).replace('.', ',') + ' €';
     // EMBLEMA: dibujo (SVG) de la estrella de la cabecera. Sus colores finales se controlan en el CSS (.top svg).
-    const emblem = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="none" stroke="#ffcf4a" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="#ff2e93" stroke-width="2"/><path d="M50 12L58 42L88 50L58 58L50 88L42 58L12 50L42 42Z" fill="#2de2e6"/></svg>';
+    const emblem = '<img class="logo" src="sinsajo.png" alt="" onerror="this.remove()">';
     // CABECERA DE TODAS LAS PANTALLAS (presentador y moviles).
     // TITULO PRINCIPAL: cambia el texto entre <h1> y </h1>.
     // ${sub} es el subtitulo, que cambia segun la pantalla.
@@ -769,8 +770,8 @@
     // OBJETOS Y PRECIOS DE LAS 4 RONDAS. o = nombre que se muestra, r = precio real (con coma o punto).
     // El orden es el orden de las rondas. Imagenes: objeto1.jpg.. (antes de revelar) y ronda1.jpg.. (al revelar).
     const CFG = [
-        {o: 'Figura Amiibo Kirby (Super Smash Bros. Ultimate, en caja)', r: '16,95'},
-        {o: 'Álbum Dreamcatcher – Dystopia: Road to Utopia (6th Mini Album, Limited Edition)', r: '55,95'},
+        {o: 'Figura Amiibo Kirby (conservado en caja)', r: '16,95'},
+        {o: 'Álbum Dreamcatcher – Dystopia: Road to Utopia (Edición limitada)', r: '55,95'},
         {o: 'Tomo del manga Fairy Tail (Norma Editorial, en español)', r: '7,12'},
         {o: 'iPhone 12 Blanco 128 GB (Reacondicionado en estado bueno)', r: '283,00'}];
     // PUNTOS por puesto: 1º 3 puntos, 2º 2 puntos, 3º 1 punto. cur() devuelve el objeto de la ronda actual.
@@ -932,8 +933,8 @@
         // FASE trans: pantalla '¿Preparados para saber quien ha resultado victorioso?'.
         // FASE final: podio animado y mensaje del ganador con el premio (ultimo bloque 'else').
         if (ph === 'lobby') h += `<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
-<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
-        else if (ph === 'bet') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> más cerca por debajo del precio: 3 puntos · 2º: 2 puntos · 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
+<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><h3 class="sub">¡Felices Juegos del Ariel! Y que la suerte esté siempre de vuestra parte."</h3><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
+        else if (ph === 'bet') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> El que más se acerque sin pasarse del precio: 3 puntos <br>· 2º: 2 puntos <br>· 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
         else if (ph === 'closed') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
         else if (ph === 'reveal') {
             const a = stand();
@@ -946,7 +947,7 @@
         else {
             const a = stand(), top = a.length && a[0].p > 0 ? a.filter(x => x.p === a[0].p) : [], pl = top.length > 1,
                 nm = top.map(x => esc(x.n)).join(' y ');
-            h += `${podium(a)}<section class="decree late">${top.length ? `<p>Ciudadanos de Panem, hijos del Distrito 29:<br>la llama de los Juegos se ha encendido.</p><p><b>${nm}</b>,<br>${pl ? 'vencedores' : 'vencedor'} del primer juego de los 29th Juegos del Ariel.</p><p class="prize">Como premio, ${pl ? 'podéis' : 'puedes'} escoger un regalo.</p><p>Que la fortuna os acompañe, ahora y siempre.</p>` : '<p>Los Juegos terminan sin vencedor: nadie sumó puntos.</p>'}</section><div class="c late2"><button class="btn" data-a="newgame">Reiniciar los Juegos</button></div>`
+            h += `${podium(a)}<section class="decree late">${top.length ? `<p>Ciudadanos de Panem, hijos de cada distrito:<br>la llama de los Juegos se ha encendido.</p><p><b>${nm}</b>,<br>${pl ? 'vencedores' : 'vencedor'} de la primera noche de los vigésimo novenos Juegos del Ariel.</p><p class="prize">Como premio, ${pl ? 'podéis' : 'puedes'} escoger un regalo.</p><p>Y recordad, que la suerte esté siempre de vuestra parte."</p>` : '<p>Los Juegos terminan sin vencedor: nadie sumó puntos.</p>'}</section><div class="c late2"><button class="btn" data-a="newgame">Reiniciar los Juegos</button></div>`
         }
         app.innerHTML = h;
         if (ph === 'lobby') {
