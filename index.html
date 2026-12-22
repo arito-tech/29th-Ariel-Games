@@ -929,8 +929,8 @@
         // FASE reveal: precio real, captura de la tienda, tabla de la ronda y scoreboard (en la ronda 4 no hay scoreboard).
         // FASE trans: pantalla '¿Preparados para saber quien ha resultado victorioso?'.
         // FASE final: podio animado y mensaje del ganador con el premio (ultimo bloque 'else').
-        if (ph === 'lobby') h += `<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
-<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><h4>¡Felices Juegos del Ariel! Y que la suerte esté siempre de vuestra parte."</h4><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
+        if (ph === 'lobby') h += `<section class="panel hero"><div class="ask">El Precio Justo</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
+<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div><h4>¡Felices Juegos del Ariel! Y que la suerte esté siempre de vuestra parte.</h4></section>`;
         else if (ph === 'bet') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> El que más se acerque sin pasarse del precio: 3 puntos <br>· 2º: 2 puntos <br>· 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
         else if (ph === 'closed') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
         else if (ph === 'reveal') {
