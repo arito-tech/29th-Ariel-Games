@@ -10,7 +10,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>29th Juegos del Ariel</title>
-    <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@400;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&family=Great+Vibes&display=swap"
           rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -113,14 +113,15 @@
             color: var(--bone);
             margin-bottom: .8em
         }
-        h3{
-            margin: .4em 0 0;
-            color: var(--gold);
-            font-weight: 500;
+        h4{
+            margin: .4em 0 .8em;
+            font-family: 'Saira Stencil One', Impact, sans-serif;
+            font-weight: 400;
+            font-size: 1.5em;
+            letter-spacing: .12em;
+            line-height: 1.5;
             text-align: center;
-            font-family: "Segoe Script", "Lucida Handwriting", "Brush Script MT", cursive;
-            font-style: italic;
-            letter-spacing: 0.03em;
+            color: var(--gold)
         }
 
         /* CABECERA: caja con el emblema, el titulo y el subtitulo, con lineas rosa arriba y abajo. */
@@ -137,8 +138,7 @@
 
         /* Tamaño del emblema (estrella) de la cabecera. */
         .top img.logo{
-            width: 120px;
-            height: 120px;
+            height: 200px;
             object-fit: contain
         }
 
@@ -590,10 +590,11 @@
             outline: 1px solid var(--rose);
             outline-offset: -9px;
             padding: 1.4em;
-            font-size: 1.3em;
-            line-height: 1.4;
+            font-size: 1.9em;
+            line-height: 1.5;
             box-shadow: 6px 6px 0 rgba(0, 0, 0, .6);
-            animation: rise 1.4s ease-out both
+            animation: rise 1.4s ease-out both;
+            font-family: 'Great Vibes', 'Brush Script MT', cursive;
         }
 
         /* Nombre del ganador dentro del mensaje. */
@@ -601,8 +602,8 @@
             color: var(--gold);
             font-family: 'Saira Stencil One', Impact, sans-serif;
             font-weight: 400;
-            text-transform: uppercase;
-            letter-spacing: .06em;
+            text-transform: none;
+            letter-spacing: 0;
             font-size: 1.5em
         }
 
@@ -611,8 +612,8 @@
             color: var(--fire);
             font-size: 1.3em;
             font-weight: 700;
-            letter-spacing: .1em;
-            text-transform: uppercase
+            letter-spacing: 0;
+            text-transform: none;
         }
 
         /* Retraso (7.2s) con el que aparece el mensaje del ganador tras el podio. */
@@ -943,7 +944,7 @@
         // FASE trans: pantalla '¿Preparados para saber quien ha resultado victorioso?'.
         // FASE final: podio animado y mensaje del ganador con el premio (ultimo bloque 'else').
         if (ph === 'lobby') h += `<section class="panel hero"><div class="ask">¿Preparados para jugar al Precio Justo?</div><div class="qrrow"><div id="qr"></div><p class="url">${esc(url)}</p></div></section>
-<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><h3 class="sub">¡Felices Juegos del Ariel! Y que la suerte esté siempre de vuestra parte."</h3><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
+<section class="panel"><h2 class="c">Tributos <span id="cnt"></span></h2><h4 class="sub">¡Felices Juegos del Ariel! Y que la suerte esté siempre de vuestra parte."</h4><div id="stand"></div><div class="c"><button class="btn" id="go" data-a="start">Empezar ronda ${H.round}</button></div></section>`;
         else if (ph === 'bet') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><p class="c">Los tributos están apostando desde sus móviles…</p><p class="c"><b>Reglas:</b> El que más se acerque sin pasarse del precio: 3 puntos <br>· 2º: 2 puntos <br>· 3º: 1 punto. Quien se pase, 0.</p><div id="plist"></div><div class="c"><button class="btn" data-a="close">Cerrar apuestas</button></div></section>`;
         else if (ph === 'closed') h += `<section class="panel"><div class="big">${esc(cur().o)}</div><img class="obj" src="objeto${H.round}.jpg" alt="" onerror="this.remove()"><div class="price"><span>??,?? €</span></div><div id="plist"></div><div class="c"><button class="btn" data-a="reveal">Revelar precio real</button></div></section>`;
         else if (ph === 'reveal') {
